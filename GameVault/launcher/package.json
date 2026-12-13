@@ -1,0 +1,20 @@
+{
+  "name": "game-vault",
+  "productName": "Game Vault",
+  "version": "1.0.0",
+  "description": "Offline console-style USB game launcher",
+  "main": "index.html",
+  "window": {
+    "title": "Game Vault",
+    "fullscreen": true,
+    "frame": false,
+    "resizable": true,
+    "width": 1280,
+    "height": 720,
+    "min_width": 1000,
+    "min_height": 600,
+    "position": "center",
+    "show": true,
+    "focus": true
+  }
+}

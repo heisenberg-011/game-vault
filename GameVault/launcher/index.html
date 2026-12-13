@@ -1,0 +1,1912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game Vault</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* ============ Game Vault — lightweight "liquid glass" ============
+   Only transform + opacity are ever animated (GPU compositor).
+   No backdrop-filter, no animated blur/box-shadow, no WebGL.        */
+:root{
+  --accent:#5ac8fa;
+  --cw:210px; --ch:294px; --gap:30px;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --font:"Segoe UI","Segoe UI Variable",system-ui,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#05060a;color:#fff;font-family:var(--font)}
+body.idle{cursor:none}
+img{-webkit-user-drag:none}
+
+/* ---------- background ---------- */
+#bg{position:fixed;inset:0;background:#05060a;overflow:hidden}
+.layer{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;
+  transition:opacity .8s ease;will-change:opacity}
+.layer.show{opacity:1}
+.shade{position:absolute;inset:0;
+  background:
+   radial-gradient(120% 90% at 50% 40%,rgba(0,0,0,0) 30%,rgba(0,0,0,.75) 100%),
+   linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.05) 28%,rgba(0,0,0,.15) 52%,rgba(0,0,0,.88) 100%)}
+
+/* ---------- top bar ---------- */
+header{position:fixed;top:0;left:0;right:0;height:9vh;min-height:56px;padding:0 4vw;
+  display:flex;align-items:center;justify-content:space-between;z-index:5}
+.brand{display:flex;align-items:center;gap:14px}
+.dot{width:14px;height:14px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff,var(--accent) 55%,rgba(0,0,0,.2));
+  box-shadow:0 0 0 1px rgba(255,255,255,.4)}
+.brand h2{font-size:clamp(16px,2.4vh,24px);font-weight:600;letter-spacing:.28em}
+.brand small{display:block;font-size:clamp(10px,1.4vh,13px);letter-spacing:.18em;opacity:.55;margin-top:2px;font-weight:400}
+.right{display:flex;align-items:center;gap:14px}
+.clock{text-align:right;line-height:1.15}
+.clock b{display:block;font-size:clamp(18px,3vh,30px);font-weight:300;letter-spacing:.06em}
+.clock span{font-size:clamp(10px,1.4vh,13px);letter-spacing:.14em;opacity:.6;text-transform:uppercase}
+.gbtn{position:relative;height:38px;min-width:38px;padding:0 14px;border:0;border-radius:19px;color:#fff;
+  font:600 11px var(--font);letter-spacing:.14em;cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.05));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .25s var(--ease),opacity .25s}
+.gbtn:hover{transform:scale(1.08)}
+.gbtn:active{transform:scale(.95)}
+.gbtn svg{display:block;margin:auto}
+
+/* ---------- card row ---------- */
+#stage{position:fixed;left:0;right:0;top:13vh;height:calc(var(--ch) * 1.32);z-index:3}
+#track{position:absolute;top:50%;margin-top:calc(var(--ch) / -2);left:0;display:flex;
+  will-change:transform;transition:transform .55s var(--ease)}
+.card{position:relative;flex:0 0 auto;width:var(--cw);height:var(--ch);margin-right:var(--gap);cursor:pointer;
+  opacity:0;transform:translate3d(0,24px,0);transition:opacity .6s ease,transform .6s var(--ease)}
+body.ready .card{opacity:1;transform:none}
+.card::before{ /* glow = static radial gradient, only opacity/transform animate */
+  content:"";position:absolute;inset:-22px;border-radius:40px;z-index:-1;pointer-events:none;
+  background:radial-gradient(closest-side,var(--a),rgba(0,0,0,0) 72%);
+  opacity:0;transform:scale(.8);transition:opacity .45s ease,transform .55s var(--ease)}
+.card.sel::before{opacity:.6;transform:scale(1.12)}
+.c{position:absolute;inset:0;border-radius:22px;overflow:hidden;opacity:.62;
+  transform:scale(.88);transition:transform .5s var(--ease),opacity .4s ease;
+  background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.04) 60%,rgba(255,255,255,.1));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 1px 0 rgba(255,255,255,.4),0 16px 28px -14px rgba(0,0,0,.7)}
+.card:hover .c{opacity:.92}
+.card.sel .c{opacity:1;transform:translateY(-1.5vh) scale(1.14)}
+.fb{position:absolute;inset:0;display:flex;align-items:flex-end;padding:16px;
+  background:
+    radial-gradient(90% 60% at 25% 0%,var(--a),rgba(0,0,0,0) 70%),
+    linear-gradient(160deg,rgba(255,255,255,.08),rgba(0,0,0,.55))}
+.fb b{font-size:clamp(14px,2.2vh,20px);font-weight:700;line-height:1.15;letter-spacing:.02em;
+  text-shadow:0 2px 8px rgba(0,0,0,.6);transition:opacity .3s}
+.card.has .fb b{opacity:0}
+.c img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}
+.card.has .c img{opacity:1}
+.spec{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(70% 45% at 22% -5%,rgba(255,255,255,.38),rgba(255,255,255,0) 70%),
+             linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,0) 30%)}
+.sheen{position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:linear-gradient(115deg,rgba(255,255,255,0) 36%,rgba(255,255,255,.3) 49%,rgba(255,255,255,0) 62%);
+  transform:translate3d(-120%,0,0)}
+.card.sel .sheen{opacity:1;animation:sheen 3.6s var(--ease) infinite}
+@keyframes sheen{0%{transform:translate3d(-120%,0,0)}45%,100%{transform:translate3d(120%,0,0)}}
+.ring{position:absolute;inset:0;border-radius:22px;pointer-events:none;opacity:0;transition:opacity .4s;
+  box-shadow:inset 0 0 0 2px var(--a),inset 0 0 22px -4px var(--a)}
+.card.sel .ring{opacity:.95}
+.card.missing .c img,.card.missing .fb b{filter:grayscale(1)}
+.card.missing .c{opacity:.4}
+
+/* ---------- info panel ---------- */
+#info{position:fixed;left:6vw;right:6vw;top:calc(13vh + var(--ch) * 1.32 + 1vh);z-index:4}
+#info .in{animation:rise .6s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translate3d(0,14px,0)}to{opacity:1;transform:none}}
+.meta{display:flex;align-items:center;gap:12px;font-size:clamp(11px,1.6vh,14px);letter-spacing:.2em;
+  text-transform:uppercase;opacity:.8;margin-bottom:.8vh}
+.meta i{width:4px;height:4px;border-radius:50%;background:var(--accent)}
+.pill{padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);
+  font-size:.85em;letter-spacing:.14em}
+.pill.warn{background:rgba(255,80,80,.25);box-shadow:inset 0 0 0 1px rgba(255,120,120,.5)}
+#title{font-size:clamp(26px,5.6vh,56px);font-weight:700;letter-spacing:.01em;line-height:1.05;
+  text-shadow:0 4px 24px rgba(0,0,0,.7)}
+#desc{max-width:min(620px,60vw);font-size:clamp(13px,1.9vh,17px);line-height:1.45;opacity:.75;margin-top:1vh;
+  text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.row{display:flex;align-items:center;gap:22px;margin-top:2.4vh}
+#play{position:relative;border:0;color:#fff;cursor:pointer;border-radius:999px;
+  padding:clamp(12px,2vh,18px) clamp(36px,5vw,64px);font:700 clamp(14px,2.1vh,19px) var(--font);letter-spacing:.3em;
+  background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,.08));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 1px 0 rgba(255,255,255,.7),0 10px 22px -10px rgba(0,0,0,.8);
+  transition:transform .3s var(--ease);isolation:isolate}
+#play:hover{transform:scale(1.06)}
+#play:active{transform:scale(.96)}
+#play .fill{position:absolute;inset:0;border-radius:inherit;background:var(--accent);opacity:.38;z-index:-1}
+#play .glow{position:absolute;inset:-26px -34px;border-radius:50%;z-index:-2;pointer-events:none;
+  background:radial-gradient(closest-side,var(--accent),rgba(0,0,0,0) 70%);opacity:.35;animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.25;transform:scale(.95)}50%{opacity:.6;transform:scale(1.05)}}
+#play .lbl{display:flex;align-items:center;gap:14px;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+#play .tri{width:0;height:0;border-left:13px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}
+#play.off{opacity:.45;cursor:not-allowed}
+#play.off .glow{animation:none;opacity:0}
+#count{font-size:clamp(11px,1.6vh,14px);letter-spacing:.2em;opacity:.55}
+
+/* ---------- footer hints ---------- */
+footer{position:fixed;left:6vw;right:6vw;bottom:2.4vh;display:flex;gap:26px;z-index:4;
+  font-size:clamp(10px,1.4vh,12px);letter-spacing:.14em;opacity:.6;text-transform:uppercase}
+kbd{font:600 1em var(--font);padding:3px 8px;margin-right:8px;border-radius:6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,.06));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.28)}
+
+/* ---------- launch overlay + toast ---------- */
+#launch{position:fixed;inset:0;background:#000;z-index:20;opacity:0;pointer-events:none;transition:opacity .5s ease;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px}
+#launch.on{opacity:1;pointer-events:auto}
+.spin{width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,.15);border-top-color:var(--accent);
+  animation:rot .9s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+#lmsg{font-size:15px;letter-spacing:.22em;opacity:.85;text-transform:uppercase}
+#toast{position:fixed;left:50%;bottom:9vh;z-index:30;max-width:80vw;padding:12px 22px;border-radius:16px;font-size:14px;
+  background:linear-gradient(180deg,rgba(40,44,60,.95),rgba(20,22,32,.95));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);opacity:0;transform:translate3d(-50%,16px,0);pointer-events:none;
+  transition:opacity .35s,transform .35s var(--ease)}
+#toast.on{opacity:1;transform:translate3d(-50%,0,0)}
+
+/* ---------- sleep mode (while a game runs in "minimize" mode) ---------- */
+body.sleep *{animation-play-state:paused!important;transition:none!important}
+
+/* ---------- add-game dialog ---------- */
+input,select{-webkit-user-select:text;user-select:text}
+.gbtn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+#modal{position:fixed;inset:0;z-index:25;display:flex;align-items:center;justify-content:center;background:rgba(3,4,8,.8);
+  opacity:0;pointer-events:none;transition:opacity .3s ease}
+#modal.on{opacity:1;pointer-events:auto}
+.panel{width:min(660px,94vw);max-height:94vh;overflow:auto;padding:24px 30px 26px;border-radius:26px;
+  background:linear-gradient(160deg,rgba(62,68,96,.98),rgba(21,24,37,.99));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 1px 0 rgba(255,255,255,.4),0 30px 60px -20px #000;
+  transform:translate3d(0,18px,0) scale(.97);transition:transform .45s var(--ease)}
+#modal.on .panel{transform:none}
+.panel h3{font-size:20px;letter-spacing:.26em;font-weight:600}
+.panel .hint{font-size:13px;opacity:.65;margin:6px 0 4px;line-height:1.4}
+.panel label{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin:16px 0 7px}
+.pick{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.path{flex:1;min-width:0;padding:10px 14px;border-radius:12px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);opacity:.9}
+.panel input,.panel select{width:100%;padding:10px 14px;border:0;border-radius:12px;color:#fff;font:14px var(--font);outline:0;margin-bottom:8px;
+  background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.panel input:focus,.panel select:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.panel select{flex:1;min-width:0;margin:0}
+.panel option{background:#14161f;color:#fff}
+.two{display:flex;gap:10px}
+.note{font-size:12.5px;line-height:1.45;opacity:.75;margin:2px 0 4px;min-height:1px}
+.note.warn{color:#ff9b9b;opacity:1}
+.bar{height:8px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:14px}
+.bar i{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:left}
+.acts{display:flex;justify-content:flex-end;gap:12px;margin-top:18px}
+.acts .gbtn{height:42px;padding:0 22px}
+.gbtn.go{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08)),var(--accent)}
+
+/* =============== LIQUID GLASS v2 + DARK / LIGHT THEMES ===============
+   Still gradients + transform/opacity only (no backdrop-filter). */
+:root{
+  color-scheme:dark;
+  --bg:#060814; --text:#f3f6ff; --text-dim:rgba(243,246,255,.68);
+  --g1:rgba(255,255,255,.26); --g2:rgba(255,255,255,.06); --g3:rgba(255,255,255,.14);
+  --rim:rgba(255,255,255,.62); --rim2:rgba(255,255,255,.14);
+  --glass-shadow:rgba(0,0,0,.6); --tshadow:0 2px 14px rgba(0,0,0,.65);
+  --launch-bg:#02030a; --panel-a:rgba(66,74,108,.98); --panel-b:rgba(18,21,36,.99);
+  --field:rgba(0,0,0,.35); --opt:#14161f; --blob:.28; --veil:rgba(3,4,8,.8);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#e8eef9; --text:#0d1630; --text-dim:rgba(13,22,48,.66);
+  --g1:rgba(255,255,255,.82); --g2:rgba(255,255,255,.3); --g3:rgba(255,255,255,.58);
+  --rim:rgba(255,255,255,1); --rim2:rgba(30,50,110,.17);
+  --glass-shadow:rgba(40,62,120,.36); --tshadow:0 2px 16px rgba(255,255,255,.8);
+  --launch-bg:#eef3fc; --panel-a:rgba(255,255,255,.97); --panel-b:rgba(222,231,249,.98);
+  --field:rgba(255,255,255,.75); --opt:#fff; --blob:.42; --veil:rgba(214,224,244,.72);
+}
+html,body{background:var(--bg);color:var(--text)}
+#bg{background:var(--bg)}
+
+/* ambient liquid light (two big soft blobs, transform-only drift) */
+.blob{position:absolute;width:62vmax;height:62vmax;border-radius:50%;pointer-events:none;will-change:transform;
+  background:radial-gradient(closest-side,var(--accent),rgba(0,0,0,0) 72%);opacity:var(--blob)}
+.b1{left:-18vmax;top:-26vmax;animation:drift1 28s ease-in-out infinite alternate}
+.b2{right:-20vmax;bottom:-30vmax;animation:drift2 34s ease-in-out infinite alternate}
+@keyframes drift1{to{transform:translate3d(20vmax,12vmax,0) scale(1.15)}}
+@keyframes drift2{to{transform:translate3d(-18vmax,-10vmax,0) scale(1.1)}}
+.shade{background:
+  radial-gradient(120% 90% at 50% 38%,rgba(4,6,18,0) 28%,rgba(3,5,14,.78) 100%),
+  linear-gradient(180deg,rgba(4,6,18,.62) 0%,rgba(4,6,18,.04) 26%,rgba(4,6,18,.2) 54%,rgba(3,4,10,.93) 100%)}
+:root[data-theme="light"] .shade{background:
+  radial-gradient(120% 90% at 50% 38%,rgba(238,244,255,.06) 26%,rgba(226,235,252,.82) 100%),
+  linear-gradient(180deg,rgba(240,245,255,.74) 0%,rgba(240,245,255,.1) 28%,rgba(240,245,255,.28) 56%,rgba(232,238,250,.94) 100%)}
+
+/* top bar = floating glass capsule */
+header{top:1.6vh;left:2.4vw;right:2.4vw;height:7.2vh;min-height:52px;padding:0 1.8vw;border-radius:999px;
+  background:radial-gradient(70% 170% at 14% -70%,rgba(255,255,255,.45),rgba(255,255,255,0) 62%),
+             linear-gradient(180deg,var(--g1),var(--g2) 58%,var(--g3));
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 -1px 0 var(--rim2),inset 1px 0 0 var(--rim2),inset -1px 0 0 var(--rim2),0 14px 34px -14px var(--glass-shadow)}
+.dot{width:18px;height:18px;
+  background:radial-gradient(circle at 32% 28%,#fff 0,rgba(255,255,255,.25) 22%,rgba(255,255,255,0) 42%),
+             radial-gradient(circle at 60% 72%,var(--accent),rgba(0,0,0,.5) 125%);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 14px -2px var(--accent)}
+.gbtn{color:var(--text);
+  background:linear-gradient(180deg,var(--g1),var(--g2) 60%,var(--g3));
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 -1px 0 var(--rim2),inset 0 0 0 1px var(--rim2),0 6px 14px -8px var(--glass-shadow)}
+.gbtn svg{stroke:currentColor}
+.gbtn .ic-sun{display:none}
+:root[data-theme="light"] .gbtn .ic-sun{display:block}
+:root[data-theme="light"] .gbtn .ic-moon{display:none}
+
+/* cards = thick liquid glass */
+.c{background:linear-gradient(150deg,var(--g1),var(--g2) 55%,var(--g3));
+  box-shadow:inset 1px 1px 0 var(--rim),inset -1px -1px 0 var(--rim2),inset 0 0 0 1px var(--rim2),
+             inset 0 -26px 34px -28px rgba(255,255,255,.4),0 24px 36px -20px var(--glass-shadow)}
+.c::after{content:"";position:absolute;z-index:2;left:8%;right:46%;top:2.4%;height:10%;border-radius:50%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(255,255,255,0));opacity:.65}
+.spec{background:
+  radial-gradient(78% 38% at 24% -4%,rgba(255,255,255,.58),rgba(255,255,255,0) 70%),
+  linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0) 22%,rgba(255,255,255,0) 70%,rgba(255,255,255,.1))}
+.spec::after{content:"";position:absolute;inset:0;opacity:.38;
+  background:radial-gradient(70% 34% at 80% 112%,var(--a),rgba(0,0,0,0) 72%)}
+.card.sel .c{box-shadow:inset 1px 1px 0 var(--rim),inset -1px -1px 0 var(--rim2),inset 0 0 0 1px var(--rim2),
+             inset 0 -26px 34px -28px rgba(255,255,255,.5),0 30px 44px -20px var(--glass-shadow)}
+.fb b{color:var(--text)}
+:root[data-theme="light"] .fb{background:
+  radial-gradient(90% 60% at 25% 0%,var(--a),rgba(255,255,255,0) 72%),
+  linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,255,255,.3))}
+:root[data-theme="light"] .fb b{text-shadow:0 1px 8px rgba(255,255,255,.8)}
+
+/* info panel */
+.meta{color:var(--text)}
+.pill{background:linear-gradient(180deg,var(--g1),var(--g3));box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--rim2)}
+#title,#desc{color:var(--text);text-shadow:var(--tshadow)}
+#desc{opacity:.82}
+
+/* PLAY = glossy glass pill */
+#play{color:var(--text);
+  background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,.08) 52%,rgba(255,255,255,.2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -3px 8px rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.5),0 14px 28px -12px var(--glass-shadow)}
+#play::before{content:"";position:absolute;left:7%;right:7%;top:3px;height:44%;border-radius:999px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,0))}
+#play .fill{opacity:.62;background:linear-gradient(180deg,var(--accent),rgba(0,0,0,.4) 170%)}
+#play .lbl{position:relative;z-index:1}
+#play .tri{border-left-color:currentColor}
+#play{color:#fff}
+:root[data-theme="light"] #play{color:#0d1630}
+:root[data-theme="light"] #play .lbl{text-shadow:0 1px 6px rgba(255,255,255,.7)}
+:root[data-theme="light"] #play .fill{opacity:.5}
+#count{color:var(--text)}
+
+/* footer + overlays */
+footer{color:var(--text);opacity:.72}
+kbd{color:var(--text);background:linear-gradient(180deg,var(--g1),var(--g3));box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--rim2)}
+#launch{background:var(--launch-bg);color:var(--text)}
+.spin{border-color:var(--rim2);border-top-color:var(--accent)}
+#toast{color:var(--text);background:linear-gradient(180deg,var(--panel-a),var(--panel-b));box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--rim2),0 18px 36px -16px var(--glass-shadow)}
+#modal{background:var(--veil)}
+.panel{color:var(--text);background:radial-gradient(80% 40% at 20% -8%,rgba(255,255,255,.28),rgba(255,255,255,0) 70%),linear-gradient(160deg,var(--panel-a),var(--panel-b));
+  box-shadow:inset 1px 1px 0 var(--rim),inset -1px -1px 0 var(--rim2),inset 0 0 0 1px var(--rim2),0 34px 70px -24px var(--glass-shadow)}
+.panel input,.panel select{color:var(--text);background:var(--field);box-shadow:inset 0 0 0 1px var(--rim2)}
+.panel input::placeholder{color:var(--text-dim)}
+.panel input:focus,.panel select:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.panel option{background:var(--opt);color:var(--text)}
+.path{background:var(--field);box-shadow:inset 0 0 0 1px var(--rim2)}
+.bar{background:var(--rim2)}
+:root[data-theme="light"] .note.warn{color:#c0262d}
+
+/* ---- header v3: plain title on the left, glass only on the right group ---- */
+@font-face{font-family:"VaultTitle";src:url("fonts/title.woff2") format("woff2"),url("fonts/title.woff") format("woff"),url("fonts/title.ttf") format("truetype");font-display:swap}
+header{top:1.8vh;left:0;right:0;height:10vh;min-height:72px;padding:0 3vw 0 3.4vw;border-radius:0;background:none;box-shadow:none}
+.brand h2{font-family:"VaultTitle","Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+  font-size:clamp(30px,5.6vh,54px);font-weight:800;letter-spacing:.07em;line-height:1;text-transform:uppercase;
+  color:var(--text);text-shadow:0 3px 22px rgba(0,0,0,.55),0 0 1px rgba(0,0,0,.4)}
+:root[data-theme="light"] .brand h2{text-shadow:0 3px 20px rgba(255,255,255,.85)}
+.brand small{font-size:clamp(11px,1.5vh,14px);letter-spacing:.34em;margin-top:7px;opacity:.7;text-transform:uppercase;text-shadow:var(--tshadow)}
+.right{padding:7px 10px 7px 26px;gap:14px;border-radius:999px;
+  background:radial-gradient(70% 170% at 14% -70%,rgba(255,255,255,.45),rgba(255,255,255,0) 62%),
+             linear-gradient(180deg,var(--g1),var(--g2) 58%,var(--g3));
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 -1px 0 var(--rim2),inset 1px 0 0 var(--rim2),inset -1px 0 0 var(--rim2),0 14px 34px -14px var(--glass-shadow)}
+
+/* ---- PLAY v3: flatter, less shiny, softer corners ---- */
+#play{border-radius:16px;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.05));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.28),0 12px 24px -12px var(--glass-shadow)}
+#play::before{display:none}
+#play .fill{border-radius:inherit;opacity:.55;background:var(--accent)}
+#play .glow{inset:-16px -24px;border-radius:30px;animation-name:pulse2;animation-duration:3.4s}
+@keyframes pulse2{0%,100%{opacity:.12;transform:scale(.98)}50%{opacity:.3;transform:scale(1.03)}}
+:root[data-theme="light"] #play{box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(30,50,110,.18),0 12px 24px -12px var(--glass-shadow)}
+
+/* ---- in-app file/folder browser (no native dialogs) ---- */
+#fb{position:fixed;inset:0;z-index:28;display:flex;align-items:center;justify-content:center;background:var(--veil);
+  opacity:0;pointer-events:none;transition:opacity .25s ease}
+#fb.on{opacity:1;pointer-events:auto}
+#fb .panel{width:min(640px,94vw)}
+#fb.on .panel{transform:none}
+#fbList{height:min(44vh,370px);overflow:auto;border-radius:12px;margin:2px 0 6px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rim2)}
+.fbi{padding:9px 14px;font-size:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-bottom:1px solid var(--rim2)}
+.fbi:hover{background:var(--g3)}
+.fbi.dim{opacity:.6;cursor:default}
+.fbi.dim:hover{background:none}
+
+/* ---- custom title bar (windowed mode) ---- */
+body{--tb:0px}
+body.windowed{--tb:32px}
+header{top:calc(1.8vh + var(--tb))}
+#stage{top:calc(13vh + var(--tb))}
+#info{top:calc(13vh + var(--ch) * 1.32 + 1vh + var(--tb))}
+#tbar{position:fixed;top:0;left:0;right:0;height:32px;z-index:40;display:none;align-items:center;justify-content:space-between;
+  padding-left:14px;-webkit-app-region:drag;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--text);
+  background:linear-gradient(180deg,var(--g1),var(--g3));box-shadow:inset 0 -1px 0 var(--rim2),inset 0 1px 0 var(--rim)}
+body.windowed #tbar{display:flex}
+#tbar .tbb{display:flex;height:100%;-webkit-app-region:no-drag}
+#tbar button{width:46px;height:100%;border:0;background:none;color:var(--text);font:400 15px var(--font);cursor:pointer;transition:background .15s}
+#tbar button:hover{background:var(--g3)}
+#tbar button.x:hover{background:#e81123;color:#fff}
+#tbar svg{display:block;margin:auto;stroke:currentColor;fill:none;stroke-width:1.4}
+
+/* ---- remove-game dialog ---- */
+#rm{position:fixed;inset:0;z-index:29;display:flex;align-items:center;justify-content:center;background:var(--veil);
+  opacity:0;pointer-events:none;transition:opacity .25s ease}
+#rm.on{opacity:1;pointer-events:auto}
+#rm .panel{width:min(560px,94vw)}
+#rm.on .panel{transform:none}
+#rm .chk{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;text-transform:none;letter-spacing:0;opacity:.95;cursor:pointer;margin:14px 0 4px}
+#rm .chk input{width:auto;margin:3px 0 0;flex:none}
+#rm .chk b + br + b{word-break:break-all}
+.gbtn.danger{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.06)),#d64550;color:#fff}
+#rmBtn{height:34px;min-width:0;padding:0 16px;font-size:10.5px}
+
+/* =============== v4: accent fade background, card menu, settings, edit =============== */
+/* wallpaper stays on the right ~60%; the left ~40% fades into the game's accent colour */
+.layer::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,
+    rgba(var(--deep-rgb,8,10,20),.97) 0%,
+    rgba(var(--deep-rgb,8,10,20),.9) calc(var(--fade,40%) * .22),
+    rgba(var(--accent-rgb,90,200,250),.52) calc(var(--fade,40%) * .62),
+    rgba(var(--accent-rgb,90,200,250),0) var(--fade,40%))}
+
+/* three-dots button + small menu on each card */
+.dots{position:absolute;top:9px;right:9px;z-index:4;width:30px;height:30px;border:0;border-radius:50%;cursor:pointer;color:#fff;
+  display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s,transform .2s var(--ease);
+  background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.1));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.3),0 4px 10px -4px rgba(0,0,0,.6)}
+.card:hover .dots,.card.sel .dots,.card.menu .dots{opacity:1}
+.dots:hover{transform:scale(1.12)}
+.cmenu{position:absolute;top:calc(var(--ch) * .03 + 34px);right:-6px;z-index:6;display:none;min-width:150px;padding:6px;border-radius:16px;color:var(--text);
+  background:linear-gradient(180deg,var(--panel-a),var(--panel-b));
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--rim2),0 20px 40px -14px var(--glass-shadow)}
+.card.menu{z-index:20}
+.card.menu .cmenu{display:block;animation:rise .25s var(--ease) both}
+.cmenu button{display:block;width:100%;text-align:left;padding:10px 14px;border:0;border-radius:10px;background:none;color:inherit;
+  font:600 13px var(--font);letter-spacing:.06em;cursor:pointer}
+.cmenu button:hover{background:var(--g3)}
+.cmenu button.d{color:#ff7a84}
+
+/* settings + edit dialogs */
+#st,#ed{position:fixed;inset:0;z-index:27;display:flex;align-items:center;justify-content:center;background:var(--veil);
+  opacity:0;pointer-events:none;transition:opacity .25s ease}
+#st.on,#ed.on{opacity:1;pointer-events:auto}
+#st.on .panel,#ed.on .panel{transform:none}
+#st .panel{width:min(640px,94vw)}
+#ed .panel{width:min(660px,94vw)}
+.srows{max-height:62vh;overflow:auto;margin:6px -8px 0;padding:0 8px}
+.sgrp{font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.6;margin:18px 0 2px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--rim2);font-size:14px}
+.srow small{display:block;opacity:.6;font-size:12px;margin-top:2px;font-weight:400}
+.srow .ctl{display:flex;align-items:center;gap:12px;flex:none}
+.srow .ctl span{min-width:42px;text-align:right;font-size:13px;opacity:.75}
+.panel .srow input[type=text],.panel .srow select{width:250px;margin:0}
+.sw{position:relative;width:46px;height:26px;flex:none}
+.panel .sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;padding:0;cursor:pointer;z-index:1;box-shadow:none;background:none}
+.sw i{position:absolute;inset:0;border-radius:13px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rim2);transition:background .2s}
+.sw i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;
+  background:linear-gradient(180deg,#fff,#cfd6e6);box-shadow:0 2px 5px rgba(0,0,0,.4);transition:transform .25s var(--ease)}
+.sw input:checked + i{background:var(--accent)}
+.sw input:checked + i::after{transform:translateX(20px)}
+.seg{display:flex;gap:4px;padding:3px;border-radius:999px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rim2)}
+.seg button{border:0;border-radius:999px;padding:7px 16px;background:none;color:var(--text);font:600 12px var(--font);letter-spacing:.08em;cursor:pointer}
+.seg button.on{background:linear-gradient(180deg,var(--g1),var(--g3)),var(--accent);box-shadow:inset 0 1px 0 var(--rim)}
+.panel .srow input[type=range]{width:190px;padding:0;margin:0;height:6px;accent-color:var(--accent);box-shadow:none;background:none}
+#ed input[type=color]{width:46px;height:38px;padding:3px;flex:none;margin:0;cursor:pointer}
+#ed .pick .gbtn{flex:none;height:38px}
+body.nohints footer{display:none}
+body.noclock .clock{display:none}
+body.noambient .blob{display:none}
+footer{flex-wrap:wrap;gap:8px 22px}
+
+/* =============== v5: richer, readable LIGHT theme =============== */
+:root[data-theme="light"]{
+  --bg:#e6edf8; --text:#0a1128; --text-dim:rgba(10,17,40,.72);
+  --g1:rgba(255,255,255,.96); --g2:rgba(255,255,255,.62); --g3:rgba(255,255,255,.8);
+  --rim:rgba(255,255,255,1); --rim2:rgba(20,40,90,.24);
+  --glass-shadow:rgba(20,35,80,.5); --tshadow:0 1px 12px rgba(255,255,255,.9);
+  --field:rgba(255,255,255,.95); --panel-a:rgba(255,255,255,.99); --panel-b:rgba(232,239,252,.99);
+  --veil:rgba(205,217,240,.78); --blob:.3;
+}
+/* wallpaper stays rich on the cards row; a stronger veil sits only behind the text and footer */
+:root[data-theme="light"] .shade{background:
+  radial-gradient(130% 100% at 55% 30%,rgba(235,242,255,0) 40%,rgba(222,232,250,.55) 100%),
+  linear-gradient(180deg,rgba(238,243,255,.5) 0%,rgba(238,243,255,.04) 24%,rgba(238,243,255,.1) 48%,rgba(236,242,255,.68) 66%,rgba(232,239,252,.93) 100%)}
+/* left fade: a real colour tint instead of washed-out white */
+:root[data-theme="light"] .layer::after{background:linear-gradient(90deg,
+    rgba(var(--deep-rgb,235,240,250),.97) 0%,
+    rgba(var(--deep-rgb,235,240,250),.9) calc(var(--fade,40%) * .22),
+    rgba(var(--accent-rgb,90,200,250),.4) calc(var(--fade,40%) * .62),
+    rgba(var(--accent-rgb,90,200,250),0) var(--fade,40%))}
+
+/* top bar */
+:root[data-theme="light"] .right{
+  background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.7));
+  box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(20,40,90,.18),0 16px 32px -14px rgba(20,35,80,.5)}
+:root[data-theme="light"] .right .gbtn,:root[data-theme="light"] .gbtn{
+  background:linear-gradient(180deg,#fff,rgba(238,243,253,.9));
+  box-shadow:inset 0 0 0 1px rgba(20,40,90,.22),0 4px 10px -6px rgba(20,35,80,.45)}
+:root[data-theme="light"] .gbtn:hover{background:linear-gradient(180deg,#fff,#fff)}
+:root[data-theme="light"] .gbtn.go{background:linear-gradient(180deg,rgba(255,255,255,.25),rgba(0,0,0,.08)),var(--accent);color:var(--on-accent,#0a1128);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 14px -6px rgba(20,35,80,.5)}
+:root[data-theme="light"] .clock span,:root[data-theme="light"] .brand small{opacity:.85}
+
+/* cards: solid frosted glass with clear edges and depth */
+:root[data-theme="light"] .c{opacity:.9;
+  background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,255,255,.62) 55%,rgba(255,255,255,.85));
+  box-shadow:inset 1px 1px 0 #fff,inset 0 0 0 1px rgba(20,40,90,.16),0 0 0 1px rgba(20,40,90,.1),0 24px 34px -16px rgba(20,35,80,.5)}
+:root[data-theme="light"] .card:hover .c{opacity:1}
+:root[data-theme="light"] .card.sel .c{opacity:1;box-shadow:inset 1px 1px 0 #fff,inset 0 0 0 1px rgba(20,40,90,.16),0 0 0 1px rgba(20,40,90,.12),0 32px 44px -16px rgba(20,35,80,.55)}
+:root[data-theme="light"] .fb b{color:#0a1128;text-shadow:none}
+:root[data-theme="light"] .dots{color:#0a1128;background:linear-gradient(180deg,#fff,rgba(236,242,253,.92));box-shadow:inset 0 0 0 1px rgba(20,40,90,.25),0 4px 10px -4px rgba(20,35,80,.5)}
+:root[data-theme="light"] .card.missing .c{opacity:.6}
+
+/* text */
+:root[data-theme="light"] #title{color:#0a1128;text-shadow:0 1px 14px rgba(255,255,255,.95)}
+:root[data-theme="light"] #desc{opacity:.92;color:#0a1128;text-shadow:0 1px 10px rgba(255,255,255,.95)}
+:root[data-theme="light"] .meta{opacity:1;color:#0a1128;text-shadow:0 1px 8px rgba(255,255,255,.9)}
+:root[data-theme="light"] #count{opacity:.8}
+:root[data-theme="light"] .pill{background:#fff;box-shadow:inset 0 0 0 1px rgba(20,40,90,.25)}
+:root[data-theme="light"] .pill.warn{background:#ffe3e5;color:#a3141f;box-shadow:inset 0 0 0 1px rgba(200,40,50,.5)}
+
+/* PLAY: solid accent colour with text that always contrasts */
+:root[data-theme="light"] #play{color:var(--on-accent,#0a1128);
+  background:none;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(20,40,90,.2),0 14px 24px -10px rgba(20,35,80,.6)}
+:root[data-theme="light"] #play .fill{opacity:1;background:linear-gradient(180deg,var(--accent),rgba(0,0,0,.2) 190%)}
+:root[data-theme="light"] #play .lbl{text-shadow:none}
+:root[data-theme="light"] #play.off{opacity:.55}
+:root[data-theme="light"] #play .glow{opacity:.2}
+
+/* footer hints */
+:root[data-theme="light"] footer{opacity:1;color:#0a1128}
+:root[data-theme="light"] kbd{background:#fff;color:#0a1128;box-shadow:inset 0 0 0 1px rgba(20,40,90,.3),0 2px 4px -2px rgba(20,35,80,.4)}
+
+/* dialogs, menus, toggles */
+:root[data-theme="light"] .panel{box-shadow:inset 1px 1px 0 #fff,inset 0 0 0 1px rgba(20,40,90,.2),0 40px 80px -24px rgba(20,35,80,.55)}
+:root[data-theme="light"] .panel label,:root[data-theme="light"] .sgrp{opacity:.85}
+:root[data-theme="light"] .panel .hint,:root[data-theme="light"] .note,:root[data-theme="light"] .srow small{opacity:.85}
+:root[data-theme="light"] .path,:root[data-theme="light"] .panel input,:root[data-theme="light"] .panel select{background:#fff;box-shadow:inset 0 0 0 1px rgba(20,40,90,.24)}
+:root[data-theme="light"] .seg{background:#fff;box-shadow:inset 0 0 0 1px rgba(20,40,90,.24)}
+:root[data-theme="light"] .seg button.on{background:var(--accent);color:var(--on-accent,#0a1128);box-shadow:none}
+:root[data-theme="light"] .sw i{background:#cdd6e8;box-shadow:inset 0 0 0 1px rgba(20,40,90,.25)}
+:root[data-theme="light"] .sw input:checked + i{background:var(--accent)}
+:root[data-theme="light"] .fbi:hover{background:rgba(20,40,90,.07)}
+:root[data-theme="light"] .cmenu{box-shadow:inset 0 0 0 1px rgba(20,40,90,.22),0 20px 40px -14px rgba(20,35,80,.55)}
+:root[data-theme="light"] .cmenu button.d{color:#c0262d}
+:root[data-theme="light"] #toast{box-shadow:inset 0 0 0 1px rgba(20,40,90,.25),0 18px 36px -16px rgba(20,35,80,.55)}
+:root[data-theme="light"] #tbar{background:linear-gradient(180deg,#fff,#e9effa);box-shadow:inset 0 -1px 0 rgba(20,40,90,.2)}
+
+/* =============== v11: updates =============== */
+#upd{position:fixed;right:3vw;bottom:calc(11vh + 8px);z-index:9;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 22px;border-radius:999px;
+  font:600 13px var(--font);letter-spacing:.06em;color:var(--text);
+  background:linear-gradient(180deg,var(--g1),var(--g2) 60%,var(--g3));
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--rim2),0 16px 34px -14px var(--glass-shadow);
+  opacity:0;pointer-events:none;transform:translate3d(0,14px,0);transition:opacity .3s ease,transform .4s var(--ease)}
+#upd.on{opacity:1;pointer-events:auto;transform:none}
+#upd .gbtn{height:36px;padding:0 16px}
+#upd.busy .gbtn{display:none}
+#upd #updX{padding:0 13px;font-size:16px}
+#wn{position:fixed;inset:0;z-index:29;display:flex;align-items:center;justify-content:center;background:var(--veil);opacity:0;pointer-events:none;transition:opacity .25s ease}
+#wn.on{opacity:1;pointer-events:auto}
+#wn .panel{width:min(560px,94vw)}
+#wn.on .panel{transform:none}
+#wnV{margin:6px 0 4px;font-size:12px;letter-spacing:.26em;text-transform:uppercase;opacity:.75}
+#wnBody{margin:12px 0 6px;max-height:42vh;overflow:auto;line-height:1.55;font-size:14px;padding-right:6px}
+#wnBody h4{margin:14px 0 6px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+#wnBody h4:first-child{margin-top:0}
+#wnBody ul{margin:0;padding-left:20px}
+#wnBody li{margin:4px 0}
+#wnBody p{margin:6px 0}
+</style>
+</head>
+<body>
+
+<div id="tbar">
+  <span>Game Vault</span>
+  <div class="tbb">
+    <button id="tbMin" title="Minimize"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button>
+    <button id="tbMax" title="Maximize / restore"><svg width="12" height="12" viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9"/></svg></button>
+    <button id="tbClose" class="x" title="Close"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg></button>
+  </div>
+</div>
+<div id="bg">
+  <div class="layer" id="bgA"></div>
+  <div class="layer" id="bgB"></div>
+  <div class="blob b1"></div>
+  <div class="blob b2"></div>
+  <div class="shade"></div>
+</div>
+
+<header>
+  <div class="brand">
+    <div><h2 id="appTitle">GAME VAULT</h2><small id="appSub"></small></div>
+  </div>
+  <div class="right">
+    <div class="clock"><b id="clkT">--:--</b><span id="clkD"></span></div>
+    <button class="gbtn" id="addBtn" title="Add a game (N)">+ ADD GAME</button>
+    <button class="gbtn" id="themeBtn" title="Dark / Light mode (T)" aria-label="Switch theme">
+      <svg class="ic-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="ic-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <button class="gbtn" id="muteBtn" title="Toggle sound (M)">SOUND ON</button>
+    <button class="gbtn" id="stBtn" title="Settings (S)" aria-label="Settings">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+    </button>
+    <button class="gbtn" id="quitBtn" title="Exit launcher (Esc)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+    </button>
+  </div>
+</header>
+
+<section id="stage"><div id="track"></div></section>
+
+<section id="info">
+  <div class="in" id="infoIn">
+    <div class="meta"><span id="mGenre"></span><i></i><span id="mYear"></span><span class="pill" id="mState" hidden></span></div>
+    <h1 id="title"></h1>
+    <p id="desc"></p>
+    <div class="row">
+      <button id="play"><span class="fill"></span><span class="glow"></span><span class="lbl"><span class="tri"></span><span id="playTxt">PLAY</span></span></button>
+      <span id="count"></span>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span><kbd>&larr; &rarr;</kbd>Navigate</span>
+  <span><kbd>Enter</kbd>Play</span>
+  <span><kbd>N</kbd>Add game</span>
+  <span><kbd>E</kbd>Edit</span>
+  <span><kbd>Del</kbd>Remove</span>
+  <span><kbd>S</kbd>Settings</span>
+  <span><kbd>T</kbd>Theme</span>
+  <span><kbd>F</kbd>Fullscreen</span>
+  <span><kbd>M</kbd>Sound</span>
+  <span><kbd>H</kbd>Hide this guide</span>
+  <span><kbd>Esc</kbd>Exit</span>
+</footer>
+
+<div id="modal"><div class="panel">
+  <h3>ADD A GAME</h3>
+  <p class="hint">Pick the game's folder on your PC. It is copied to the USB drive and added to the menu.</p>
+  <label>1 &middot; Game folder</label>
+  <div class="pick"><input id="adDir" placeholder="Click BROWSE, or paste the folder path here and press Enter" style="margin:0;flex:1" spellcheck="false"><button class="gbtn" id="adBrowse">BROWSE...</button></div>
+  <div class="note" id="adNote"></div>
+  <label>2 &middot; Main .exe (the file that starts the game)</label>
+  <div class="pick"><select id="adExe"></select><button class="gbtn" id="adOther">OTHER .EXE...</button></div>
+  <label>3 &middot; Details</label>
+  <input id="adTitle" placeholder="Title (e.g. Max Payne 3)" maxlength="80">
+  <div class="two"><input id="adGenre" placeholder="Genre (e.g. Action)" maxlength="40"><input id="adYear" placeholder="Year (e.g. 2012)" maxlength="4"></div>
+  <input id="adDesc" placeholder="Short description (optional)" maxlength="200">
+  <label>4 &middot; Pictures (optional)</label>
+  <div class="pick"><span class="path" id="adCover">Cover: none</span><button class="gbtn" id="adCoverBtn">COVER...</button></div>
+  <div class="pick"><span class="path" id="adWall">Wallpaper: none</span><button class="gbtn" id="adWallBtn">WALLPAPER...</button></div>
+  <div id="adProg" hidden><div class="bar"><i id="adBar"></i></div><div class="note" id="adProgTxt"></div></div>
+  <div class="acts"><button class="gbtn" id="adCancel">CANCEL</button><button class="gbtn go" id="adGo">ADD TO LAUNCHER</button></div>
+</div></div>
+
+<div id="fb"><div class="panel">
+  <h3 id="fbTitle">CHOOSE A FOLDER</h3>
+  <label>Location (you can also type or paste a path and press Enter)</label>
+  <input id="fbPath" placeholder="This PC" spellcheck="false" style="margin-bottom:8px">
+  <div id="fbList"></div>
+  <div class="acts"><button class="gbtn" id="fbUp">&uarr; UP</button><span style="flex:1"></span><button class="gbtn" id="fbCancel">CANCEL</button><button class="gbtn go" id="fbSelect">SELECT THIS FOLDER</button></div>
+</div></div>
+
+<div id="st"><div class="panel">
+  <h3>SETTINGS</h3>
+  <div class="srows">
+    <div class="sgrp">Interface</div>
+    <div class="srow"><div>Show controls guide<small>The key hints along the bottom (press H to toggle)</small></div><label class="sw"><input type="checkbox" id="stHints"><i></i></label></div>
+    <div class="srow"><div>Show clock</div><label class="sw"><input type="checkbox" id="stClock"><i></i></label></div>
+    <div class="srow"><div>Theme<small>Also the theme the launcher starts in</small></div><div class="seg" id="stTheme"><button data-v="dark">DARK</button><button data-v="light">LIGHT</button></div></div>
+    <div class="srow"><div>Card size</div><div class="seg" id="stSize"><button data-v="s">SMALL</button><button data-v="m">MEDIUM</button><button data-v="l">LARGE</button></div></div>
+    <div class="srow"><div>Animated background glow<small>Turn off for the smoothest performance</small></div><label class="sw"><input type="checkbox" id="stAmb"><i></i></label></div>
+    <div class="srow"><div>Accent fade width<small>How far the colour reaches in from the left</small></div><div class="ctl"><input type="range" id="stFade" min="20" max="65" step="1"><span id="stFadeV"></span></div></div>
+    <div class="sgrp">Sound</div>
+    <div class="srow"><div>Sound effects</div><label class="sw"><input type="checkbox" id="stSound"><i></i></label></div>
+    <div class="srow"><div>Volume</div><div class="ctl"><input type="range" id="stVol" min="0" max="150" step="5"><span id="stVolV"></span></div></div>
+    <div class="sgrp">Launching</div>
+    <div class="srow"><div>After starting a game<small>Closing frees the most RAM for the game</small></div><select id="stLaunch"><option value="close">Close the launcher</option><option value="minimize">Keep it in the background</option></select></div>
+    <div class="sgrp">Branding</div>
+    <div class="srow"><div>Launcher title</div><input type="text" id="stTitle" maxlength="30"></div>
+    <div class="srow"><div>Subtitle</div><input type="text" id="stSub" maxlength="50"></div>
+    <div class="sgrp">Updates</div>
+    <div class="srow"><div>Game Vault<small id="stVer"></small></div><button class="gbtn" id="stChk">CHECK NOW</button></div>
+    <div class="srow"><div>Check for updates<small>Looks for a new version when the laptop is online. Nothing else is ever sent.</small></div><label class="sw"><input type="checkbox" id="stUpd"><i></i></label></div>
+    <div class="srow"><div>Restore previous version<small>Goes back to the launcher file from before the last update</small></div><button class="gbtn" id="stRestore">RESTORE</button></div>
+    <div class="sgrp">Tools</div>
+    <div class="srow"><div>Re-detect accent colours<small>Picks colours again from every wallpaper (skips ones you set by hand)</small></div><button class="gbtn" id="stRedo">RE-DETECT</button></div>
+    <div class="srow"><div>Launcher folder<small>Where games.json and the pictures live</small></div><button class="gbtn" id="stOpen">OPEN</button></div>
+  </div>
+  <div class="acts"><button class="gbtn go" id="stClose">DONE</button></div>
+</div></div>
+
+<div id="ed"><div class="panel">
+  <h3>EDIT GAME</h3>
+  <label>Title</label>
+  <input id="edTitle" maxlength="80" spellcheck="false">
+  <div class="two"><input id="edGenre" placeholder="Genre (e.g. Action)" maxlength="40"><input id="edYear" placeholder="Year (e.g. 2012)" maxlength="4"></div>
+  <input id="edDesc" placeholder="Short description" maxlength="200">
+  <label>Pictures</label>
+  <div class="pick"><span class="path" id="edCover"></span><button class="gbtn" id="edCoverBtn">CHANGE</button><button class="gbtn" id="edCoverX">CLEAR</button></div>
+  <div class="pick"><span class="path" id="edWall"></span><button class="gbtn" id="edWallBtn">CHANGE</button><button class="gbtn" id="edWallX">CLEAR</button></div>
+  <label>Accent colour</label>
+  <div class="pick"><input type="color" id="edAccent"><span class="path" id="edAccentTxt"></span><button class="gbtn" id="edAuto">AUTO</button></div>
+  <label>Game .exe</label>
+  <div class="pick"><span class="path" id="edExe"></span><button class="gbtn" id="edExeBtn">CHANGE</button></div>
+  <div class="note" id="edNote"></div>
+  <div class="acts"><button class="gbtn" id="edCancel">CANCEL</button><button class="gbtn go" id="edGo">SAVE</button></div>
+</div></div>
+
+<div id="rm"><div class="panel">
+  <h3>REMOVE GAME</h3>
+  <p class="hint" id="rmText"></p>
+  <label class="chk" id="rmDelRow"><input type="checkbox" id="rmDel"><span id="rmDelTxt"></span></label>
+  <div class="note" id="rmNote"></div>
+  <div class="acts"><button class="gbtn" id="rmCancel">CANCEL</button><button class="gbtn danger" id="rmGo">REMOVE</button></div>
+</div></div>
+
+<div id="launch"><div class="spin"></div><div id="lmsg"></div></div>
+<div id="upd"><span id="updTxt"></span><button class="gbtn" id="updInfo">DETAILS</button><button class="gbtn go" id="updGo">UPDATE NOW</button><button class="gbtn" id="updX" title="Later" aria-label="Later">&times;</button></div>
+
+<div id="wn"><div class="panel">
+  <h3 id="wnH">WHAT'S NEW</h3>
+  <div id="wnV"></div>
+  <div id="wnBody"></div>
+  <div class="note" id="wnNote"></div>
+  <div class="acts"><button class="gbtn" id="wnClose">CLOSE</button><button class="gbtn go" id="wnUpd">UPDATE NOW</button></div>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===================== environment ===================== */
+var HAS_NODE = (typeof require === "function") && (typeof process !== "undefined") && !!(process.versions);
+var fs, path, cp, nwWin = null, APP_DIR = "", ROOT = "";
+if (HAS_NODE) {
+  fs = require("fs"); path = require("path"); cp = require("child_process");
+  try { nwWin = nw.Window.get(); } catch (e) {}
+  APP_DIR = findAppDir();
+}
+/* The launcher folder is the one that holds index.html + games.json. NW.js does not always report it the same way,
+   so try several places (including "one level up from nwjs\\nw.exe" + \\launcher) and take the first that fits. */
+function findAppDir() {
+  var c = [];
+  try { if (typeof __dirname === "string") c.push(__dirname); } catch (e) {}
+  try { var ex = path.dirname(process.execPath); c.push(path.join(ex, "..", "launcher")); c.push(path.join(ex, "launcher")); } catch (e) {}
+  try { c.push(process.cwd()); c.push(path.join(process.cwd(), "launcher")); } catch (e) {}
+  try { c.push(nw.App.startPath); c.push(path.join(nw.App.startPath, "launcher")); } catch (e) {}
+  try { if (location.protocol === "file:") c.push(path.dirname(decodeURIComponent(location.pathname).replace(/^\/([A-Za-z]:)/, "$1"))); } catch (e) {}
+  for (var i = 0; i < c.length; i++) {
+    try { if (c[i] && fs.existsSync(path.join(c[i], "games.json")) && fs.existsSync(path.join(c[i], "index.html"))) return path.resolve(c[i]); } catch (e) {}
+  }
+  try { return path.resolve(c[0] || process.cwd()); } catch (e) { return ""; }
+}
+
+var $ = function (id) { return document.getElementById(id); };
+function log(m) {   // writes launcher\vault.log (best effort) so a crash leaves a trace
+  try { if (HAS_NODE && APP_DIR) fs.appendFileSync(path.join(APP_DIR, "vault.log"), new Date().toISOString() + "  " + m + "\n"); } catch (e) {}
+}
+window.addEventListener("error", function (e) { log("ERROR " + e.message + " (line " + e.lineno + ")"); });
+window.addEventListener("unhandledrejection", function (e) { log("PROMISE " + (e.reason && e.reason.message || e.reason)); });
+var settings = { title: "GAME VAULT", subtitle: "", onLaunch: "close", gamesRoot: "..", sounds: true, theme: "dark", volume: 1, showHints: true, showClock: true, ambient: true, fadeWidth: 40, cardSize: "m" };
+var APP_VERSION = "1.0.0";
+var UPDATE_REPO = "heisenberg-011/game-vault";
+var games = [], idx = 0, launching = false, clockT = 0, cw = 210, gap = 30;
+
+var DEMO = [
+  { title: "Demo Game One", genre: "Action", year: 2024, description: "games.json could not be read, showing demo entries.", accent: "#5ac8fa", exe: "" },
+  { title: "Demo Game Two", genre: "Racing", year: 2024, description: "Fix games.json and press R to reload.", accent: "#ff4fa3", exe: "" },
+  { title: "Demo Game Three", genre: "Shooter", year: 2024, description: "Check commas and quotes in the file.", accent: "#84cc16", exe: "" }
+];
+
+/* ===================== synthesized sound (Web Audio) ===================== */
+var ac = null, master = null, noiseBuf = null, muted = false, volume = 1;
+function actx() {
+  if (!ac) {
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      var comp = ac.createDynamicsCompressor();          // keeps loud sounds from distorting
+      comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4;
+      comp.attack.value = 0.003; comp.release.value = 0.15;
+      master = ac.createGain(); master.gain.value = volume;
+      master.connect(comp); comp.connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.5), ac.sampleRate);
+      var nd = noiseBuf.getChannelData(0);
+      for (var i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    } catch (e) { ac = null; }
+  }
+  if (ac && ac.state === "suspended") { try { ac.resume(); } catch (e) {} }
+  return ac;
+}
+function setVolume(v) { volume = Math.max(0, Math.min(1.5, v)); if (master) master.gain.value = volume; }
+function tone(f, d, type, v, slide, delay) {
+  var a = actx(); if (!a || muted) return;
+  var t = a.currentTime + (delay || 0);
+  var o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(f, t);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, f * slide), t + d);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v || 0.3, t + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + d + 0.03);
+}
+function noise(d, v, f0, f1, delay, q) {          // band-passed noise burst / whoosh (f0 -> f1)
+  var a = actx(); if (!a || muted || !noiseBuf) return;
+  var t = a.currentTime + (delay || 0);
+  var s = a.createBufferSource(); s.buffer = noiseBuf; s.loop = true;
+  var bp = a.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = q || 1;
+  bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d);
+  var g = a.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + Math.min(0.03, d / 3));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(bp); bp.connect(g); g.connect(master);
+  s.start(t); s.stop(t + d + 0.03);
+}
+var sfx = {
+  // browsing cards: soft glassy "tick"
+  move:  function () { tone(880, 0.14, "sine", 0.32, 0.75); tone(1760, 0.07, "sine", 0.1); noise(0.03, 0.2, 3500, 3500, 0, 1); },
+  bump:  function () { tone(170, 0.16, "sine", 0.45, 0.6); },
+  hover: function () { tone(1250, 0.05, "sine", 0.1); },
+  // any button click: short crisp tap
+  click: function () { tone(620, 0.08, "triangle", 0.34, 0.55); noise(0.025, 0.22, 4500, 4500, 0, 1); },
+  theme: function () { tone(523, 0.14, "sine", 0.3); tone(784, 0.2, "sine", 0.3, 1, 0.09); },
+  boot:  function () { tone(392, 0.6, "sine", 0.26); tone(587, 0.7, "sine", 0.24, 1, 0.12); tone(784, 0.9, "sine", 0.22, 1, 0.24); },
+  // PLAY: rising whoosh + power-up chord + shimmer (clearly different from browsing)
+  launch:function () {
+    noise(0.85, 0.5, 250, 7000, 0, 2);
+    tone(90, 0.8, "sawtooth", 0.22, 4);
+    tone(523, 0.5, "triangle", 0.34, 1, 0.12); tone(659, 0.5, "triangle", 0.34, 1, 0.2);
+    tone(784, 0.5, "triangle", 0.34, 1, 0.28); tone(1047, 0.7, "triangle", 0.36, 1, 0.36);
+    tone(2093, 0.7, "sine", 0.16, 1, 0.45);
+  },
+  err:   function () { tone(200, 0.2, "sawtooth", 0.28, 0.7); tone(150, 0.28, "sawtooth", 0.28, 0.7, 0.14); }
+};
+
+/* ===================== helpers ===================== */
+var BUST = Date.now();   // makes sure changed pictures are reloaded, not taken from cache
+function asset(p) {
+  if (!p) return "";
+  return String(p).replace(/\\/g, "/").split("/").map(function (s) { return s === "." || s === ".." ? s : encodeURIComponent(s); }).join("/") + "?v=" + BUST;
+}
+function toast(msg, ms) {
+  var t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove("on"); }, ms || 3500);
+}
+function quit() {
+  try { nw.App.quit(); } catch (e) { try { window.close(); } catch (e2) {} }
+}
+
+/* ===================== clock ===================== */
+function tick() {
+  var d = new Date();
+  $("clkT").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  $("clkD").textContent = d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+}
+function startClock() { tick(); clearInterval(clockT); clockT = setInterval(tick, 15000); }
+
+/* ===================== background cross-fade ===================== */
+var layers = [$("bgA"), $("bgB")], front = 1, bgToken = 0;
+function gradBg(g) {
+  var a = g.accent || "#5ac8fa";
+  return "radial-gradient(110% 80% at 72% 18%," + a + "88,rgba(0,0,0,0) 62%),linear-gradient(160deg,#0b0e18,#05060a)";
+}
+function hexToRgb(x) {
+  x = String(x || "").replace("#", ""); if (x.length === 3) x = x.replace(/./g, "$&$&");
+  var n = parseInt(x, 16); if (x.length !== 6 || isNaN(n)) return [90, 200, 250];
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function paintFade(el, hex) {          // sets the colours used by the left-hand accent fade of one background layer
+  var c = hexToRgb(hex), deep = (theme === "light")
+    ? c.map(function (v) { return Math.round(v * 0.3 + 255 * 0.7); })
+    : c.map(function (v) { return Math.round(v * 0.26); });
+  el._hex = hex;
+  el.style.setProperty("--accent-rgb", c.join(",")); el.style.setProperty("--deep-rgb", deep.join(","));
+}
+function repaintFades() { layers.forEach(function (l) { if (l._hex) paintFade(l, l._hex); }); }
+function showBg(css, g) {
+  var next = layers[1 - front], cur = layers[front];
+  next.style.backgroundImage = css;
+  paintFade(next, (g && g.accent) || "#5ac8fa");
+  next.classList.add("show"); cur.classList.remove("show");
+  front = 1 - front;
+}
+function setBg(g) {
+  var tok = ++bgToken;
+  if (!g.wallpaper) { showBg(gradBg(g), g); return; }
+  var url = asset(g.wallpaper), im = new Image();
+  im.onload = function () {
+    if (tok !== bgToken) return;
+    var go = function () { if (tok === bgToken) showBg('url("' + url + '")', g); };
+    if (im.decode) { im.decode().then(go, go); } else { go(); }
+  };
+  im.onerror = function () { if (tok === bgToken) showBg(gradBg(g), g); };
+  im.src = url;
+}
+var preloaded = {};
+function preload(g) {
+  if (!g || !g.wallpaper || preloaded[g.wallpaper]) return;
+  var keys = Object.keys(preloaded);
+  if (keys.length > 3) delete preloaded[keys[0]];
+  var im = new Image(); im.src = asset(g.wallpaper); preloaded[g.wallpaper] = im;
+}
+
+/* ===================== layout ===================== */
+function layout() {
+  var vh = window.innerHeight - (document.body.classList.contains("windowed") ? 32 : 0), vw = window.innerWidth;
+  var sc = ({ s: 0.85, m: 1, l: 1.08 })[settings.cardSize] || 1;
+  var ch = Math.round(Math.min(vh * 0.36, vw * 0.18 / 0.72) * sc); ch = Math.min(ch, Math.round(vh * 0.39));
+  cw = Math.round(ch * 0.72); gap = Math.round(cw * 0.14);
+  var r = document.documentElement.style;
+  r.setProperty("--cw", cw + "px"); r.setProperty("--ch", ch + "px"); r.setProperty("--gap", gap + "px");
+  $("track").style.left = Math.round(vw / 2 - cw / 2) + "px";
+  moveTrack(true);
+}
+function moveTrack(instant) {
+  var t = $("track");
+  if (instant) { t.style.transition = "none"; }
+  t.style.transform = "translate3d(" + (-idx * (cw + gap)) + "px,0,0)";
+  if (instant) { void t.offsetWidth; t.style.transition = ""; }
+}
+
+/* ===================== render ===================== */
+function build() {
+  var tr = $("track"); tr.innerHTML = "";
+  var frag = document.createDocumentFragment();
+  games.forEach(function (g, i) {
+    var d = document.createElement("div");
+    d.className = "card" + (g._ok ? "" : " missing");
+    d.style.setProperty("--a", g.accent || "#5ac8fa");
+    d.style.transitionDelay = Math.min(i * 45, 450) + "ms";
+    d.innerHTML = '<div class="c"><div class="fb"><b></b></div><img alt="" decoding="async" draggable="false"><div class="spec"></div><div class="sheen"></div><div class="ring"></div><button class="dots" title="Edit / Remove" aria-label="More options"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg></button></div><div class="cmenu"><button data-a="edit">Edit</button><button data-a="rm" class="d">Remove</button></div>';
+    d.querySelector("b").textContent = g.title;
+    var im = d.querySelector("img");
+    im.onload = function () { d.classList.add("has"); };
+    im.onerror = function () { im.remove(); };
+    if (g.cover) im.src = asset(g.cover);
+    d.addEventListener("click", function () { if (i === idx) launch(); else select(i); });
+    d.addEventListener("mouseenter", function () { if (i !== idx) sfx.hover(); });
+    d.querySelector(".dots").addEventListener("click", function (e) {
+      e.stopPropagation();
+      var wasOpen = d.classList.contains("menu"); closeCtx();
+      if (i !== idx) select(i);
+      if (!wasOpen) { d.classList.add("menu"); sfx.click(); }
+    });
+    d.querySelector(".cmenu").addEventListener("click", function (e) {
+      e.stopPropagation();
+      var b = e.target.closest ? e.target.closest("button") : null; if (!b) return;
+      closeCtx(); if (i !== idx) select(i, true);
+      if (b.getAttribute("data-a") === "edit") openEdit(); else openRemove();
+    });
+    frag.appendChild(d);
+  });
+  tr.appendChild(frag);
+}
+
+function select(i, quiet) {
+  if (!games.length) return;
+  if (i < 0 || i >= games.length) { if (!quiet) sfx.bump(); return; }
+  closeCtx();
+  var cards = $("track").children;
+  if (cards[idx]) cards[idx].classList.remove("sel");
+  idx = i;
+  var g = games[idx];
+  cards[idx].classList.add("sel");
+  setAccentVars(g.accent || "#5ac8fa");
+  moveTrack(false);
+  setBg(g);
+  preload(games[idx + 1]); preload(games[idx - 1]);
+
+  $("mGenre").textContent = g.genre || "";
+  $("mYear").textContent = g.year || "";
+  $("title").textContent = g.title;
+  $("desc").textContent = g.description || "";
+  $("count").textContent = (idx + 1) + " / " + games.length;
+  var pill = $("mState"), btn = $("play");
+  if (HAS_NODE && !g._ok) {
+    pill.hidden = false; pill.textContent = "NOT FOUND ON DRIVE"; pill.className = "pill warn";
+    btn.classList.add("off"); $("playTxt").textContent = "UNAVAILABLE";
+  } else {
+    pill.hidden = true; btn.classList.remove("off"); $("playTxt").textContent = "PLAY";
+  }
+  var el = $("infoIn"); el.classList.remove("in"); void el.offsetWidth; el.classList.add("in");
+  if (!quiet) sfx.move();
+}
+
+/* ===================== load games.json ===================== */
+function parseConfig(txt) {
+  var cfg = JSON.parse(String(txt).replace(/^\uFEFF/, ""));
+  if (cfg.settings) { for (var k in cfg.settings) settings[k] = cfg.settings[k]; }
+  return (cfg.games || []).filter(function (g) { return g && g.enabled !== false && g.title; });
+}
+function init() {
+  var done = function (list, err) {
+    games = list;
+    if (err) { toast("games.json problem: " + err, 9000); }
+    muted = (settings.sounds === false);
+    setTheme(settings.theme === "light" ? "light" : "dark");
+    setVolume(settings.volume != null ? Number(settings.volume) || 0 : 1);
+    refreshMute();
+    if (HAS_NODE) {
+      ROOT = path.resolve(APP_DIR, settings.gamesRoot || "..");
+      log("start  app=" + APP_DIR + "  root=" + ROOT + "  nw=" + (process.versions.nw || "?") + "  chromium=" + (process.versions.chromium || "?"));
+      games.forEach(function (g) {
+        g._abs = g.exe ? path.resolve(ROOT, g.exe) : "";
+        try { g._ok = !!g._abs && fs.existsSync(g._abs); } catch (e) { g._ok = false; }
+      });
+    } else { games.forEach(function (g) { g._ok = true; }); }
+    if (HAS_NODE && settings.checkUpdates !== false) setTimeout(function () { checkUpdate(false); }, 4500);
+    try {
+      var upj = sessionStorage.getItem("gv_updated"); sessionStorage.removeItem("gv_updated");
+      if (upj) { var ud = JSON.parse(upj); setTimeout(function () { openWn("done", ud); }, 1000); }
+    } catch (e) {}
+    applySettings(); updateChrome(); build(); idx = 0;
+    if (games.length) { select(0, true); }
+    else {
+      $("title").textContent = "No games yet";
+      $("desc").textContent = "Press N or click + ADD GAME to add your first game.";
+      $("mGenre").textContent = "Welcome"; $("mYear").textContent = ""; $("count").textContent = "";
+      $("playTxt").textContent = "ADD A GAME"; $("play").classList.remove("off");
+    }
+    try {
+      var want = sessionStorage.getItem("gv_select"); sessionStorage.removeItem("gv_select");
+      if (want) { for (var q = 0; q < games.length; q++) { if (games[q].id === want) { select(q, true); break; } } }
+    } catch (e) {}
+    requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.add("ready"); }); });
+    startClock();
+    setTimeout(function () { autoAccents(false); }, 700);
+  };
+  try {
+    if (HAS_NODE) {
+      done(parseConfig(fs.readFileSync(path.join(APP_DIR, "games.json"), "utf8")));
+    } else {
+      fetch("games.json").then(function (r) { return r.text(); })
+        .then(function (t) { done(parseConfig(t)); })
+        .catch(function (e) { done(DEMO, "preview mode (" + e.message + ")"); });
+    }
+  } catch (e) { done(DEMO, e.message); }
+}
+
+/* ===================== launching ===================== */
+function launch() {
+  if (launching) return;
+  if (!games.length) { openModal(); return; }
+  var g = games[idx];
+  if (!HAS_NODE) { toast("Launching only works inside NW.js (this is browser preview)."); sfx.err(); return; }
+  if (!g._ok) { toast("Not found: " + g.exe + "  (looked in " + ROOT + ")", 6000); sfx.err(); return; }
+  launching = true;
+  sfx.launch();
+  $("lmsg").textContent = "Launching " + g.title;
+  $("launch").classList.add("on");
+  setTimeout(function () { run(g); }, 950);
+}
+
+function failLaunch(e) {
+  launching = false;
+  $("launch").classList.remove("on");
+  sfx.err();
+  toast("Could not start the game: " + (e && e.message ? e.message : e), 8000);
+}
+
+function run(g) {
+  var exe = g._abs, cwd = path.dirname(exe), args = Array.isArray(g.args) ? g.args : [];
+  var done = false, child = null;
+
+  function proceed(c) {
+    if (done) return; done = true;
+    setTimeout(function () { afterLaunch(c); }, 500);
+  }
+  // Fallback: let Windows' shell start it (handles "run as administrator" manifests -> UAC prompt)
+  function viaShell() {
+    if (done) return;
+    try {
+      var cmd = 'start "" "' + exe + '"' + args.map(function (a) { return ' "' + a + '"'; }).join("");
+      cp.exec(cmd, { cwd: cwd, windowsHide: true }, function () {});
+      proceed(null);
+    } catch (e) { done = true; failLaunch(e); }
+  }
+
+  try {
+    child = cp.spawn(exe, args, { cwd: cwd, detached: true, stdio: "ignore" });
+  } catch (e) { viaShell(); return; }
+
+  child.once("spawn", function () { proceed(child); });
+  child.once("error", function (e) {
+    if (done) return;
+    if (e && e.code === "ENOENT") { done = true; failLaunch(e); } else { viaShell(); }
+  });
+  child.unref();
+  setTimeout(function () { if (!done) proceed(child); }, 3000);
+}
+
+function afterLaunch(child) {
+  if ((settings.onLaunch || "close") === "minimize" && nwWin) {
+    // keep launcher alive but asleep: animations paused, wallpapers released
+    enterSleep();
+    try { nwWin.leaveFullscreen(); } catch (e) {}
+    try { nwWin.minimize(); } catch (e) {}
+    var woke = false;
+    var wake = function () {
+      if (woke) return; woke = true;
+      try { nwWin.removeListener("restore", wake); } catch (e) {}
+      try { nwWin.restore(); nwWin.enterFullscreen(); nwWin.focus(); } catch (e) {}
+      exitSleep();
+    };
+    try { nwWin.on("restore", wake); } catch (e) {}
+    if (child) child.once("exit", wake);
+  } else {
+    quit();   // default: close launcher completely so ALL RAM goes to the game
+  }
+}
+function enterSleep() {
+  document.body.classList.add("sleep");
+  clearInterval(clockT);
+  layers[0].style.backgroundImage = ""; layers[1].style.backgroundImage = "";
+  preloaded = {};
+}
+function exitSleep() {
+  document.body.classList.remove("sleep");
+  launching = false;
+  $("launch").classList.remove("on");
+  startClock();
+  if (games[idx]) setBg(games[idx]);
+}
+
+/* ===================== theme (dark / light) ===================== */
+var theme = "dark";
+function setTheme(t) {
+  theme = (t === "light") ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+  try { repaintFades(); } catch (e) {}
+}
+function toggleFullscreen() {
+  if (!nwWin) return;
+  try {
+    if (nwWin.isFullscreen) {
+      nwWin.leaveFullscreen();
+      // windowed mode: a 16:9 window that fits this screen, centred, with a normal title bar you can drag
+      setTimeout(function () {
+        try {
+          var sw = window.screen.availWidth || 1366, sh = window.screen.availHeight || 768;
+          var w = Math.round(Math.min(1280, sw * 0.94, sh * 0.92 * 16 / 9)), hh = Math.round(w * 9 / 16);
+          nwWin.resizeTo(w, hh); nwWin.setPosition("center");
+        } catch (e) {}
+      }, 150);
+    } else { nwWin.enterFullscreen(); }
+    sfx.click();
+  } catch (e) {}
+}
+function toggleTheme() { setTheme(theme === "dark" ? "light" : "dark"); sfx.theme(); }
+$("themeBtn").addEventListener("click", toggleTheme);
+document.addEventListener("click", function (e) {
+  var b = e.target.closest ? e.target.closest(".gbtn") : null;
+  if (b && b.id !== "themeBtn" && b.id !== "muteBtn") sfx.click();
+});
+setTheme("dark");   // launcher always starts in dark mode (change with "theme" in games.json settings)
+
+/* ===================== add game ===================== */
+var modalOpen = false, adding = false, cancelFlag = false;
+var AD = { dir: "", inside: false, scan: null, cover: "", wall: "" };
+var PALETTE = ["#5ac8fa", "#ff4fa3", "#f59e0b", "#84cc16", "#a78bfa", "#fb923c", "#ef4444", "#14b8a6", "#eab308", "#60a5fa"];
+
+/* ===== ADD-GAME CORE START (pure node logic, unit-tested) ===== */
+var SKIP_DIR = /^(_?commonredist|redist|directx|dotnet|dotnetfx|vcredist|__installer|_isetup)$/i;
+var BAD_EXE = /(unins|setup|install|redist|dxsetup|dxwebsetup|dotnet|crash|report|updat|patch|oalinst|physx|vc_?redist|netfx|helper|7z)/i;
+
+function fmtSize(b) {
+  if (b >= 1073741824) return (b / 1073741824).toFixed(1) + " GB";
+  if (b >= 1048576) return Math.round(b / 1048576) + " MB";
+  return Math.round(b / 1024) + " KB";
+}
+function isInside(parent, child) {
+  var r = path.relative(parent, child);
+  return r !== "" && r.indexOf("..") !== 0 && !path.isAbsolute(r);
+}
+function scanExes(dir) {
+  var out = [];
+  (function walk(d, depth) {
+    var ents; try { ents = fs.readdirSync(d, { withFileTypes: true }); } catch (e) { return; }
+    ents.forEach(function (en) {
+      var full = path.join(d, en.name);
+      if (en.isDirectory()) { if (depth < 3 && !SKIP_DIR.test(en.name)) walk(full, depth + 1); }
+      else if (/\.exe$/i.test(en.name)) out.push({ rel: path.relative(dir, full), depth: depth, bad: BAD_EXE.test(en.name) });
+    });
+  })(dir, 0);
+  out.sort(function (a, b) { return (a.bad - b.bad) || (a.depth - b.depth) || a.rel.localeCompare(b.rel); });
+  return out;
+}
+function listFiles(dir) {
+  var files = [], dirs = [], total = 0;
+  (function walk(d) {
+    fs.readdirSync(d, { withFileTypes: true }).forEach(function (en) {
+      var full = path.join(d, en.name);
+      if (en.isDirectory()) { dirs.push(path.relative(dir, full)); walk(full); }
+      else if (en.isFile()) { var s = fs.statSync(full).size; total += s; files.push({ rel: path.relative(dir, full), size: s }); }
+    });
+  })(dir);
+  return { files: files, dirs: dirs, total: total };
+}
+function copyFileProg(src, dst, onBytes) {
+  return new Promise(function (resolve, reject) {
+    var rs = fs.createReadStream(src, { highWaterMark: 1 << 20 }), ws = fs.createWriteStream(dst), failed = false;
+    function fail(e) { if (failed) return; failed = true; try { rs.destroy(); } catch (x) {} try { ws.destroy(); } catch (x) {} reject(e); }
+    rs.on("data", function (c) { onBytes(c.length); if (cancelFlag) fail(new Error("cancelled")); });
+    rs.on("error", fail); ws.on("error", fail);
+    ws.on("finish", function () { if (!failed) resolve(); });
+    rs.pipe(ws);
+  });
+}
+async function copyTree(src, dest, scan, onProgress) {
+  fs.mkdirSync(dest, { recursive: true });
+  scan.dirs.forEach(function (d) { fs.mkdirSync(path.join(dest, d), { recursive: true }); });
+  var done = 0, total = scan.total || 1, last = 0, cur = "";
+  function upd(force) {
+    var n = Date.now(); if (!force && n - last < 120) return; last = n;
+    onProgress(Math.min(1, done / total), done, scan.total, cur);
+  }
+  for (var i = 0; i < scan.files.length; i++) {
+    if (cancelFlag) throw new Error("cancelled");
+    var f = scan.files[i]; cur = f.rel;
+    await copyFileProg(path.join(src, f.rel), path.join(dest, f.rel), function (n) { done += n; upd(false); });
+  }
+  upd(true);
+}
+function readCfg() {
+  var p = path.join(APP_DIR, "games.json");
+  return { p: p, cfg: JSON.parse(fs.readFileSync(p, "utf8").replace(/^\uFEFF/, "")) };
+}
+function slug(t, taken) {
+  var base = String(t).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "game", id = base, n = 2;
+  while (taken.indexOf(id) >= 0) { id = base + "-" + n; n++; }
+  return id;
+}
+function saveCfg(p, cfg) {
+  try { fs.copyFileSync(p, p.replace(/\.json$/, ".backup.json")); } catch (e) {}
+  fs.writeFileSync(p + ".tmp", JSON.stringify(cfg, null, 2) + "\n");
+  fs.renameSync(p + ".tmp", p);
+}
+function copyImage(src, kind, id) {
+  var rel = "assets/" + kind + "/" + id + (path.extname(src).toLowerCase() || ".jpg");
+  var dst = path.join(APP_DIR, rel);
+  if (path.resolve(src) === path.resolve(dst)) return rel;
+  fs.mkdirSync(path.dirname(dst), { recursive: true });
+  fs.copyFileSync(src, dst);
+  return rel;
+}
+/* ===== ADD-GAME CORE END ===== */
+
+/* ----- in-app browser (replaces native dialogs, which crash some NW.js setups) ----- */
+var fbOpen = false, fbCfg = null, fbCur = "", lastDir = "";
+function pickPath(opts, cb) {
+  var exts = null;
+  if (opts.accept) exts = (opts.accept === "image/*") ? [".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif"] : opts.accept.split(",");
+  openBrowser({ dir: !!opts.dir, exts: exts, start: opts.start,
+    title: opts.dir ? "CHOOSE THE GAME FOLDER" : (opts.accept === ".exe" ? "CHOOSE THE .EXE FILE" : "CHOOSE AN IMAGE") }, cb);
+}
+function drivesList() {
+  var d = [];
+  for (var c = 67; c <= 90; c++) { var r = String.fromCharCode(c) + ":\\"; try { if (fs.existsSync(r)) d.push(r); } catch (e) {} }
+  return d;
+}
+function openBrowser(opts, cb) {
+  fbCfg = { dir: !!opts.dir, exts: opts.exts || null, cb: cb };
+  $("fbTitle").textContent = opts.title || "CHOOSE";
+  $("fbSelect").hidden = !opts.dir;
+  fbOpen = true; $("fb").classList.add("on"); sfx.move();
+  var start = opts.start || lastDir || "";
+  try { if (start && !(fs.existsSync(start) && fs.statSync(start).isDirectory())) start = ""; } catch (e) { start = ""; }
+  fbGo(start);
+}
+function closeBrowser() { fbOpen = false; $("fb").classList.remove("on"); }
+function fbGo(dir) {
+  var list = $("fbList"), rows = [];
+  function row(label, cls, fn) { var d = document.createElement("div"); d.className = "fbi" + (cls ? " " + cls : ""); d.textContent = label; if (fn) d.addEventListener("click", fn); rows.push(d); }
+  if (!dir) {                                              // "This PC": list the drives
+    fbCur = ""; $("fbPath").value = ""; $("fbSelect").disabled = true; $("fbUp").disabled = true;
+    drivesList().forEach(function (r) { row("▣   " + r, "", function () { sfx.click(); fbGo(r); }); });
+    if (!rows.length) row("No drives found", "dim");
+  } else {
+    var ents;
+    try { dir = path.resolve(dir); ents = fs.readdirSync(dir, { withFileTypes: true }); }
+    catch (e) { toast("Can't open that folder: " + e.message, 5000); sfx.err(); return; }
+    fbCur = dir; lastDir = dir; $("fbPath").value = dir; $("fbSelect").disabled = false; $("fbUp").disabled = false;
+    var dirs = [], files = [];
+    ents.forEach(function (en) {
+      var n = en.name;
+      if (en.isDirectory()) { if (n.charAt(0) !== "$" && n !== "System Volume Information") dirs.push(n); }
+      else if (!fbCfg.dir && en.isFile()) {
+        var ex = path.extname(n).toLowerCase();
+        if (fbCfg.exts && fbCfg.exts.indexOf(ex) >= 0) files.push(n);
+      }
+    });
+    var byName = function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; };
+    dirs.sort(byName); files.sort(byName);
+    dirs.slice(0, 3000).forEach(function (n) { row("▸   " + n, "", function () { sfx.click(); fbGo(path.join(dir, n)); }); });
+    files.slice(0, 3000).forEach(function (n) { row("•   " + n, "", function () { var f = path.join(dir, n); closeBrowser(); sfx.click(); fbCfg.cb(f); }); });
+    if (!rows.length) row(fbCfg.dir ? "(no sub-folders here. Click SELECT THIS FOLDER if this is the game's folder)" : "(no matching files in this folder)", "dim");
+  }
+  list.innerHTML = ""; rows.forEach(function (r) { list.appendChild(r); }); list.scrollTop = 0;
+}
+$("fbUp").addEventListener("click", function () {
+  if (!fbCur) return;
+  var par = path.dirname(fbCur); fbGo(par === fbCur ? "" : par);
+});
+$("fbCancel").addEventListener("click", closeBrowser);
+$("fbSelect").addEventListener("click", function () { if (!fbCur) return; var d = fbCur; closeBrowser(); fbCfg.cb(d); });
+$("fbPath").addEventListener("keydown", function (e) {
+  if (e.key !== "Enter") return; e.preventDefault();
+  var v = $("fbPath").value.trim().replace(/^"+|"+$/g, ""); fbGo(v);
+});
+// typed / pasted folder path
+function useTypedPath() {
+  var v = $("adDir").value.trim().replace(/^"+|"+$/g, "");
+  if (!v) return;
+  try {
+    if (!fs.existsSync(v) || !fs.statSync(v).isDirectory()) { note("That folder doesn't exist: " + v, true); return; }
+  } catch (e) { note("Can't open that folder: " + e.message, true); return; }
+  onFolder(v);
+}
+$("adDir").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); useTypedPath(); } });
+$("adDir").addEventListener("change", useTypedPath);
+function note(msg, warn) { var n = $("adNote"); n.textContent = msg || ""; n.className = "note" + (warn ? " warn" : ""); }
+function shortName(p) { return p ? path.basename(p) : ""; }
+
+function openModal() {
+  if (!HAS_NODE) { toast("Adding games only works inside NW.js (not in a plain browser)."); sfx.err(); return; }
+  if (launching) return;
+  AD = { dir: "", inside: false, scan: null, cover: "", wall: "" };
+  ["adTitle", "adGenre", "adYear", "adDesc"].forEach(function (id) { $(id).value = ""; });
+  $("adDir").value = "";
+  $("adExe").innerHTML = ""; note("");
+  $("adCover").textContent = "Cover: none"; $("adWall").textContent = "Wallpaper: none";
+  $("adProg").hidden = true; $("adBar").style.transform = "scaleX(0)";
+  $("adGo").disabled = false; $("adBrowse").disabled = false; $("adCancel").textContent = "CANCEL";
+  modalOpen = true; $("modal").classList.add("on"); sfx.move();
+}
+function closeModal() { if (adding) return; modalOpen = false; $("modal").classList.remove("on"); sfx.move(); }
+
+function onFolder(dir) {
+  dir = path.resolve(dir); log("folder chosen: " + dir);
+  if (dir === ROOT || isInside(dir, ROOT) || dir === APP_DIR || isInside(APP_DIR, dir)) {
+    note("That is the USB itself (or the launcher). Choose the individual game's folder, e.g. C:\\Games\\MaxPayne3.", true); return;
+  }
+  var exes = scanExes(dir), sel = $("adExe"); sel.innerHTML = "";
+  exes.forEach(function (x) {
+    var o = document.createElement("option"); o.value = x.rel; o.textContent = x.rel + (x.bad ? "   (probably not the game)" : ""); sel.appendChild(o);
+  });
+  AD.dir = dir; AD.inside = isInside(ROOT, dir); AD.scan = null;
+  $("adDir").value = dir;
+  if (!$("adTitle").value) $("adTitle").value = path.basename(dir);
+  if (!exes.length) { note("No .exe found in that folder. Use OTHER .EXE... to pick it by hand.", true); return; }
+  if (AD.inside) { note("This folder is already on the USB drive. It will just be added to the menu (nothing is copied)."); return; }
+  note("Scanning folder size...");
+  setTimeout(function () {
+    try {
+      AD.scan = listFiles(dir);
+      var free = -1; try { var s = fs.statfsSync(ROOT); free = s.bavail * s.bsize; } catch (e) {}
+      var msg = "Will copy " + AD.scan.files.length + " files (" + fmtSize(AD.scan.total) + ") to the USB drive.";
+      if (free >= 0) msg += " Free space on USB: " + fmtSize(free) + ".";
+      note(msg, free >= 0 && free < AD.scan.total + 50 * 1048576);
+    } catch (e) { note("Could not read that folder: " + e.message, true); }
+  }, 30);
+}
+
+async function submitAdd() {
+  if (adding) return;
+  var title = $("adTitle").value.trim(), exeRel = $("adExe").value;
+  if (!AD.dir) { toast("Choose the game's folder first."); sfx.err(); return; }
+  if (!exeRel) { toast("Choose the game's main .exe."); sfx.err(); return; }
+  if (!title) { toast("Type a title for the game."); sfx.err(); return; }
+  adding = true; cancelFlag = false;
+  $("adGo").disabled = true; $("adBrowse").disabled = true; $("adCancel").textContent = "STOP";
+  var destDir = AD.dir, phase = "copy";
+  try {
+    if (!AD.inside) {
+      var scan = AD.scan || listFiles(AD.dir);
+      var free = -1; try { var st = fs.statfsSync(ROOT); free = st.bavail * st.bsize; } catch (e) {}
+      if (free >= 0 && free < scan.total + 50 * 1048576) throw new Error("Not enough free space on the USB drive (need " + fmtSize(scan.total) + ", have " + fmtSize(free) + ").");
+      var base = path.basename(AD.dir).replace(/[<>:"\/\\|?*]+/g, "_").trim() || "Game";
+      var gamesDir = path.join(ROOT, "Games"); fs.mkdirSync(gamesDir, { recursive: true });
+      destDir = path.join(gamesDir, base); var n = 2;
+      while (fs.existsSync(destDir)) { destDir = path.join(gamesDir, base + "-" + n); n++; }
+      $("adProg").hidden = false;
+      await copyTree(AD.dir, destDir, scan, function (p, done, tot, cur) {
+        $("adBar").style.transform = "scaleX(" + p.toFixed(4) + ")";
+        $("adProgTxt").textContent = "Copying " + Math.round(p * 100) + "%  (" + fmtSize(done) + " of " + fmtSize(tot) + ")   " + cur;
+      });
+    }
+    phase = "register";
+    var rc = readCfg(), cfg = rc.cfg; cfg.games = cfg.games || [];
+    var id = slug(title, cfg.games.map(function (g) { return g.id; }));
+    var yr = parseInt($("adYear").value, 10);
+    var entry = { id: id, title: title, genre: $("adGenre").value.trim() || "Game" };
+    if (yr) entry.year = yr;
+    entry.description = $("adDesc").value.trim();
+    if (AD.cover) entry.cover = copyImage(AD.cover, "covers", id);
+    if (AD.wall) entry.wallpaper = copyImage(AD.wall, "wallpapers", id);
+    entry.exe = "./" + path.relative(ROOT, path.join(destDir, exeRel)).split(path.sep).join("/");
+    entry.args = [];
+    entry.accent = PALETTE[cfg.games.length % PALETTE.length];   // placeholder until it is detected from the wallpaper
+    entry.accentMode = "auto";
+    cfg.games.push(entry);
+    saveCfg(rc.p, cfg);
+    try { sessionStorage.setItem("gv_select", id); } catch (e) {}
+    $("adProgTxt").textContent = "Done! Reloading the menu...";
+    sfx.boot();
+    setTimeout(function () { location.reload(); }, 700);
+  } catch (e) {
+    if (phase === "copy" && !AD.inside) {
+      try { fs.rmSync(destDir, { recursive: true, force: true }); } catch (x) {}   // remove the half-copied folder we created
+    }
+    adding = false;
+    $("adGo").disabled = false; $("adBrowse").disabled = false; $("adCancel").textContent = "CANCEL";
+    $("adProg").hidden = true; $("adBar").style.transform = "scaleX(0)";
+    sfx.err();
+    toast(e.message === "cancelled" ? "Copy stopped. The partial copy was removed." : "Could not add the game: " + e.message, 8000);
+  }
+}
+
+$("addBtn").addEventListener("click", openModal);
+$("adBrowse").addEventListener("click", function () { pickPath({ dir: true }, onFolder); });
+$("adOther").addEventListener("click", function () {
+  if (!AD.dir) { toast("Choose the game's folder first."); return; }
+  pickPath({ accept: ".exe", start: AD.dir }, function (p) {
+    p = path.resolve(p);
+    if (!isInside(AD.dir, p)) { toast("That .exe is not inside the chosen game folder."); sfx.err(); return; }
+    var rel = path.relative(AD.dir, p), o = document.createElement("option");
+    o.value = rel; o.textContent = rel; $("adExe").insertBefore(o, $("adExe").firstChild); $("adExe").value = rel;
+  });
+});
+$("adCoverBtn").addEventListener("click", function () { pickPath({ accept: "image/*" }, function (p) { AD.cover = p; $("adCover").textContent = "Cover: " + shortName(p); }); });
+$("adWallBtn").addEventListener("click", function () { pickPath({ accept: "image/*" }, function (p) { AD.wall = p; $("adWall").textContent = "Wallpaper: " + shortName(p); }); });
+$("adGo").addEventListener("click", submitAdd);
+$("adCancel").addEventListener("click", function () { if (adding) { cancelFlag = true; } else { closeModal(); } });
+
+/* ===================== window chrome (own title bar in windowed mode) ===================== */
+var isMax = false;
+function updateChrome() {
+  var full = false; try { full = !!(nwWin && nwWin.isFullscreen); } catch (e) {}
+  // if Windows already draws a title bar (frame:true) don't draw a second one
+  var native = (window.outerHeight - window.innerHeight) > 16;
+  document.body.classList.toggle("windowed", !!nwWin && !full && !native);
+  layout();
+}
+$("tbMin").addEventListener("click", function () { try { nwWin.minimize(); } catch (e) {} });
+$("tbMax").addEventListener("click", function () { try { if (isMax) nwWin.restore(); else nwWin.maximize(); } catch (e) {} });
+$("tbClose").addEventListener("click", quit);
+if (nwWin) {
+  try {
+    nwWin.on("maximize", function () { isMax = true; });
+    nwWin.on("restore", function () { isMax = false; });
+    nwWin.on("enter-fullscreen", function () { setTimeout(updateChrome, 120); });
+    nwWin.on("leave-fullscreen", function () { setTimeout(updateChrome, 120); });
+  } catch (e) {}
+}
+
+/* ===================== remove game ===================== */
+var rmOpen = false, rmBusy = false, rmFolder = null;
+function gameFolder(g) {            // the game's own folder under USB\Games, if it is safe to delete
+  try {
+    var gamesDir = path.join(ROOT, "Games"), rel = path.relative(gamesDir, g._abs);
+    if (!rel || rel.indexOf("..") === 0 || path.isAbsolute(rel) || rel.indexOf(path.sep) < 0) return null;
+    var folder = path.join(gamesDir, rel.split(path.sep)[0]);
+    var shared = games.some(function (o) { return o !== g && o._abs && (o._abs === folder || isInside(folder, o._abs)); });
+    return shared ? null : folder;
+  } catch (e) { return null; }
+}
+function openRemove() {
+  if (!HAS_NODE) { toast("Removing games only works inside NW.js."); return; }
+  if (launching || !games.length || modalOpen || fbOpen) return;
+  var g = games[idx]; rmFolder = gameFolder(g);
+  $("rmText").textContent = "Remove “" + g.title + "” from the launcher menu?";
+  $("rmDel").checked = false; $("rmNote").textContent = ""; $("rmNote").className = "note";
+  $("rmGo").disabled = false; $("rmCancel").disabled = false;
+  if (rmFolder) {
+    $("rmDelRow").hidden = false;
+    $("rmDelTxt").innerHTML = "Also delete the game's files from the USB drive (frees space, <b>cannot be undone</b>):<br><b></b>";
+    $("rmDelTxt").querySelector("b + br + b").textContent = rmFolder;
+    $("rmNote").textContent = "If you leave this unticked, only the menu entry is removed and your files stay where they are.";
+  } else {
+    $("rmDelRow").hidden = true;
+    $("rmNote").textContent = "Only the menu entry is removed. The game's files are not touched.";
+  }
+  rmOpen = true; $("rm").classList.add("on"); sfx.move();
+}
+function closeRemove() { if (rmBusy) return; rmOpen = false; $("rm").classList.remove("on"); sfx.move(); }
+async function doRemove() {
+  if (rmBusy) return; rmBusy = true;
+  $("rmGo").disabled = true; $("rmCancel").disabled = true;
+  var g = games[idx], delFiles = !!(rmFolder && $("rmDel").checked), delay = 700;
+  try {
+    var rc = readCfg(), list = rc.cfg.games || [], at = -1;
+    for (var k = 0; k < list.length; k++) {
+      if ((g.id && list[k].id === g.id) || (!g.id && list[k].title === g.title && list[k].exe === g.exe)) { at = k; break; }
+    }
+    if (at < 0) throw new Error("This game is no longer in games.json.");
+    var removed = list.splice(at, 1)[0];
+    saveCfg(rc.p, rc.cfg);
+    log("removed from menu: " + g.title);
+    ["cover", "wallpaper"].forEach(function (key) {        // delete images we copied, if nobody else uses them
+      var rel = removed[key]; if (!rel) return;
+      var used = list.some(function (o) { return o.cover === rel || o.wallpaper === rel; });
+      var abs = path.join(APP_DIR, rel);
+      if (!used && isInside(path.join(APP_DIR, "assets"), abs)) { try { fs.unlinkSync(abs); } catch (e) {} }
+    });
+    if (delFiles) {
+      $("rmNote").textContent = "Deleting game files... please wait."; $("rmNote").className = "note";
+      try { await fs.promises.rm(rmFolder, { recursive: true, force: true }); log("deleted folder: " + rmFolder); }
+      catch (e) { toast("Removed from the menu, but some files could not be deleted: " + e.message, 9000); delay = 2500; }
+    }
+    var nb = games[idx + 1] || games[idx - 1];
+    try { if (nb && nb.id) sessionStorage.setItem("gv_select", nb.id); } catch (e) {}
+    sfx.boot();
+    setTimeout(function () { location.reload(); }, delay);
+  } catch (e) {
+    rmBusy = false; $("rmGo").disabled = false; $("rmCancel").disabled = false;
+    $("rmNote").textContent = "Could not remove: " + e.message; $("rmNote").className = "note warn"; sfx.err();
+  }
+}
+$("rmCancel").addEventListener("click", closeRemove);
+$("rmGo").addEventListener("click", doRemove);
+
+/* ===================== accent colour from the wallpaper ===================== */
+function rgb2hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, hh = 0, s = 0, d = mx - mn;
+  if (d) {
+    s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
+    if (mx === r) hh = (g - b) / d + (g < b ? 6 : 0); else if (mx === g) hh = (b - r) / d + 2; else hh = (r - g) / d + 4;
+    hh /= 6;
+  }
+  return [hh, s, l];
+}
+function hsl2hex(hh, s, l) {
+  function f(n) { var k = (n + hh * 12) % 12, a = s * Math.min(l, 1 - l); return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255); }
+  return "#" + [f(0), f(8), f(4)].map(function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+}
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+/* picks the most vivid, dominant colour of a picture (favouring the right side that stays visible) */
+function accentFromImage(rel, cb) {
+  var url, blobUrl = null;
+  if (HAS_NODE) {
+    try {   // read through Node so the canvas is never "tainted" by file:// rules
+      var buf = fs.readFileSync(path.join(APP_DIR, rel)), ext = path.extname(rel).toLowerCase();
+      var mime = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : ext === ".bmp" ? "image/bmp" : ext === ".gif" ? "image/gif" : "image/jpeg";
+      blobUrl = URL.createObjectURL(new Blob([buf], { type: mime })); url = blobUrl;
+    } catch (e) { cb(null); return; }
+  } else { url = asset(rel); }
+  var im = new Image();
+  im.onload = function () {
+    var out = null;
+    try {
+      var W = 64, H = 36, c = document.createElement("canvas"); c.width = W; c.height = H;
+      var x = c.getContext("2d"); x.drawImage(im, 0, 0, W, H);
+      var d = x.getImageData(0, 0, W, H).data, sx = 0, sy = 0, sw = 0, ss = 0, sl = 0, ar = 0, ag = 0, ab = 0, n = 0;
+      for (var i = 0; i < d.length; i += 4) {
+        var px = (i / 4) % W, r = d[i], g = d[i + 1], b = d[i + 2];
+        ar += r; ag += g; ab += b; n++;
+        var hsl = rgb2hsl(r, g, b), s = hsl[1], l = hsl[2];
+        if (l < 0.1 || l > 0.93) continue;
+        var wt = s * (1 - Math.abs(2 * l - 1)); wt = wt * wt * (0.4 + 0.6 * px / (W - 1));
+        sx += Math.cos(hsl[0] * 6.2832) * wt; sy += Math.sin(hsl[0] * 6.2832) * wt;
+        ss += s * wt; sl += l * wt; sw += wt;
+      }
+      if (sw > 0.05) {
+        var hue = (Math.atan2(sy, sx) / 6.2832 + 1) % 1;
+        out = hsl2hex(hue, clamp(ss / sw * 1.2, 0.55, 0.92), clamp(sl / sw * 1.15, 0.5, 0.64));
+      } else {       // nearly grey picture: use its average colour, gently lifted
+        var avg = rgb2hsl(ar / n, ag / n, ab / n);
+        out = avg[1] < 0.1 ? "#8aa4d6" : hsl2hex(avg[0], clamp(avg[1] * 1.4, 0.45, 0.8), clamp(avg[2] * 1.3, 0.5, 0.64));
+      }
+    } catch (e) { out = null; }
+    if (blobUrl) URL.revokeObjectURL(blobUrl);
+    cb(out);
+  };
+  im.onerror = function () { if (blobUrl) URL.revokeObjectURL(blobUrl); cb(null); };
+  im.src = url;
+}
+function sigOf(g) {
+  var p = g.wallpaper || g.cover;
+  try { var st = fs.statSync(path.join(APP_DIR, p)); return p + "|" + st.size + "|" + Math.round(st.mtimeMs); } catch (e) { return p; }
+}
+function setAccentVars(hex) {
+  var c = hexToRgb(hex), lum = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255, r = document.documentElement.style;
+  r.setProperty("--accent", hex); r.setProperty("--on-accent", lum > 0.6 ? "#0a1128" : "#ffffff");
+}
+function applyAccent(g) {
+  var i = games.indexOf(g), cards = $("track").children;
+  if (cards[i]) cards[i].style.setProperty("--a", g.accent);
+  if (i === idx) { setAccentVars(g.accent); if (layers[front]) paintFade(layers[front], g.accent); }
+}
+var accBusy = false;
+function autoAccents(force) {
+  if (accBusy) return; accBusy = true;
+  var todo = games.filter(function (g) {
+    return g.accentMode !== "manual" && (g.wallpaper || g.cover) && (force || !g.accent || g.accentSrc !== sigOf(g));
+  });
+  var dirty = false, k = 0;
+  (function next() {
+    if (k >= todo.length) { accBusy = false; if (dirty) persistAccents(); if (force) toast("Accent colours updated."); return; }
+    var g = todo[k++];
+    accentFromImage(g.wallpaper || g.cover, function (hex) {
+      if (hex) { g.accent = hex; g.accentSrc = sigOf(g); dirty = true; applyAccent(g); }
+      setTimeout(next, 80);
+    });
+  })();
+}
+function persistAccents() {
+  if (!HAS_NODE) return;
+  try {
+    var rc = readCfg();
+    (rc.cfg.games || []).forEach(function (e) {
+      var g = games.filter(function (x) { return x.id && x.id === e.id; })[0];
+      if (g && g.accentMode !== "manual" && g.accentSrc) { e.accent = g.accent; e.accentSrc = g.accentSrc; }
+    });
+    saveCfg(rc.p, rc.cfg);
+  } catch (e) { log("persistAccents: " + e.message); }
+}
+
+
+/* ===================== updates (GitHub releases) ===================== */
+var upd = { info: null, busy: false, hidden: false }, wnOpen = false, wnMode = "";
+function updRepoOk() { return /^[\w.\-]+\/[\w.\-]+$/.test(UPDATE_REPO) && UPDATE_REPO.indexOf("YOUR-") < 0; }
+function verNums(v) { return (String(v || "").match(/\d+/g) || []).map(Number); }
+function cmpVer(a, b) {
+  var x = verNums(a), y = verNums(b), n = Math.max(x.length, y.length);
+  for (var i = 0; i < n; i++) { var p = x[i] || 0, q = y[i] || 0; if (p !== q) return p > q ? 1 : -1; }
+  return 0;
+}
+function installedVersion() { return cmpVer(settings.updatedTo || "0", APP_VERSION) > 0 ? settings.updatedTo : APP_VERSION; }
+function hostOk(u) { var h = u.hostname; return u.protocol === "https:" && (h === "github.com" || h === "api.github.com" || /\.github\.com$/.test(h) || /\.githubusercontent\.com$/.test(h) || h === "githubusercontent.com"); }
+function httpGet(url, opts, cb, hops) {
+  hops = hops || 0; var finished = false;
+  function end(e, b) { if (finished) return; finished = true; cb(e, b); }
+  var https, u;
+  try { https = require("https"); u = new URL(url); } catch (e) { return end(e); }
+  if (!hostOk(u)) return end(new Error("Blocked address"));
+  if (hops > 5) return end(new Error("Too many redirects"));
+  var req = https.get({ hostname: u.hostname, path: u.pathname + u.search, headers: { "User-Agent": "GameVault-Updater", "Accept": opts.accept || "*/*" } }, function (res) {
+    if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+      res.resume(); finished = true; return httpGet(new URL(res.headers.location, url).href, opts, cb, hops + 1);
+    }
+    if (res.statusCode !== 200) { res.resume(); return end(new Error("Server answered " + res.statusCode)); }
+    var total = Number(res.headers["content-length"]) || 0, got = 0, chunks = [];
+    res.on("data", function (c) {
+      got += c.length;
+      if (got > (opts.max || 8e6)) { req.destroy(); return end(new Error("File is too large")); }
+      chunks.push(c); if (opts.progress && total) opts.progress(got / total);
+    });
+    res.on("end", function () { end(null, Buffer.concat(chunks)); });
+    res.on("error", end);
+  });
+  req.setTimeout(opts.timeout || 10000, function () { req.destroy(new Error("Timed out")); });
+  req.on("error", end);
+}
+function openExt(url) { try { nw.Shell.openExternal(url); } catch (e) { toast("Open this in your browser: " + url, 9000); } }
+function checkUpdate(manual) {
+  if (!HAS_NODE) { if (manual) toast("Update checks only work inside NW.js."); return; }
+  if (!updRepoOk()) { if (manual) toast("Updates are not set up in this copy of Game Vault."); return; }
+  if (upd.busy) return;
+  if (manual) toast("Checking for updates...", 2500);
+  httpGet("https://api.github.com/repos/" + UPDATE_REPO + "/releases/latest", { accept: "application/vnd.github+json", max: 2e6 }, function (err, buf) {
+    var r = null;
+    if (!err) { try { r = JSON.parse(buf.toString("utf8")); } catch (e) { err = e; } }
+    if (err || !r || !r.tag_name) { if (manual) toast("Could not check for updates. Are you online?", 4500); log("update check failed: " + (err && err.message)); return; }
+    if (cmpVer(r.tag_name, installedVersion()) > 0) {
+      var a = null;
+      (r.assets || []).forEach(function (x) { if (x && x.name === "index.html") a = x; });
+      upd.info = { tag: r.tag_name, version: String(r.tag_name).replace(/^[^\d]*/, ""), notes: String(r.body || "").slice(0, 6000), page: r.html_url, url: a ? a.browser_download_url : "" };
+      upd.hidden = false; showUpd();
+      if (manual) openWn("avail");
+    } else if (manual) toast("You have the latest version (v" + installedVersion() + ").", 4000);
+  });
+}
+function showUpd() {
+  var i = upd.info, b = $("upd"); if (!i || upd.hidden) { b.classList.remove("on"); return; }
+  $("updTxt").textContent = "Update available: v" + i.version;
+  b.classList.remove("busy"); b.classList.add("on"); sfx.theme();
+}
+function wnRender(notes) {
+  var box = $("wnBody"); box.innerHTML = "";
+  var ul = null, any = false;
+  String(notes || "").split(/\r?\n/).forEach(function (ln) {
+    ln = ln.replace(/\s+$/, ""); var m;
+    if (!ln.trim()) { ul = null; return; }
+    any = true;
+    if ((m = ln.match(/^\s*#{1,6}\s+(.*)$/))) { ul = null; var h4 = document.createElement("h4"); h4.textContent = m[1].replace(/[*_`]/g, ""); box.appendChild(h4); }
+    else if ((m = ln.match(/^\s*[-*+]\s+(.*)$/))) { if (!ul) { ul = document.createElement("ul"); box.appendChild(ul); } var li = document.createElement("li"); li.textContent = m[1].replace(/[*_`]/g, ""); ul.appendChild(li); }
+    else { ul = null; var pp = document.createElement("p"); pp.textContent = ln.replace(/[*_`]/g, ""); box.appendChild(pp); }
+  });
+  if (!any) { var p0 = document.createElement("p"); p0.textContent = "No release notes were written for this version."; box.appendChild(p0); }
+}
+function openWn(mode, data) {
+  if (wnOpen) return;
+  if (mode === "avail" && (!upd.info || launching || anyModal())) return;
+  if (mode === "done" && (launching || anyModal())) { setTimeout(function () { openWn(mode, data); }, 1200); return; }
+  wnMode = mode;
+  var i = mode === "avail" ? upd.info : data;
+  $("wnH").textContent = mode === "avail" ? "UPDATE AVAILABLE" : "GAME VAULT UPDATED";
+  $("wnV").textContent = mode === "avail" ? "New version " + i.version + "  •  you have " + installedVersion() : "You are now on version " + i.version;
+  wnRender(i.notes);
+  $("wnNote").textContent = ""; $("wnNote").className = "note";
+  $("wnUpd").hidden = mode !== "avail"; $("wnUpd").disabled = false;
+  $("wnClose").textContent = mode === "avail" ? "LATER" : "GOT IT"; $("wnClose").disabled = false;
+  $("wnBody").scrollTop = 0;
+  wnOpen = true; $("wn").classList.add("on"); if (mode === "done") sfx.boot(); else sfx.move();
+}
+function closeWn() { if (upd.busy) return; wnOpen = false; $("wn").classList.remove("on"); sfx.move(); }
+function updFail(msg) {
+  upd.busy = false; $("upd").classList.remove("busy"); showUpd();
+  $("wnUpd").disabled = false; $("wnClose").disabled = false;
+  $("wnNote").textContent = msg; $("wnNote").className = "note warn"; toast(msg, 7000); sfx.err(); log("update failed: " + msg);
+}
+function doUpdate() {
+  var i = upd.info; if (!i || upd.busy) return;
+  if (!i.url) { openExt(i.page || ("https://github.com/" + UPDATE_REPO + "/releases/latest")); return; }
+  if (i.url.indexOf("https://github.com/" + UPDATE_REPO + "/releases/download/") !== 0) { openExt(i.page); return; }
+  upd.busy = true; $("upd").classList.add("busy"); $("upd").classList.add("on"); $("updTxt").textContent = "Downloading update... 0%";
+  $("wnUpd").disabled = true; $("wnClose").disabled = true; $("wnNote").textContent = "Downloading... please wait."; $("wnNote").className = "note";
+  httpGet(i.url, { max: 6e6, timeout: 40000, progress: function (f) { $("updTxt").textContent = "Downloading update... " + Math.round(f * 100) + "%"; } }, function (err, buf) {
+    if (err) return updFail("Download failed: " + err.message);
+    var s = buf.toString("utf8"), m = s.match(/<script>([\s\S]*)<\/script>/);
+    if (s.length < 50000 || s.indexOf("var APP_VERSION") < 0 || s.indexOf("GAME VAULT") < 0 || !m) return updFail("The downloaded file does not look like Game Vault. Nothing was changed.");
+    try { new Function(m[1]); } catch (e) { return updFail("The downloaded file is damaged. Nothing was changed."); }
+    var cur = path.join(APP_DIR, "index.html"), bak = path.join(APP_DIR, "index.backup.html"), tmp = path.join(APP_DIR, "index.update.tmp");
+    try {
+      $("updTxt").textContent = "Installing...";
+      fs.copyFileSync(cur, bak);
+      fs.writeFileSync(tmp, buf);
+      fs.renameSync(tmp, cur);
+    } catch (e2) { try { fs.unlinkSync(tmp); } catch (x) {} return updFail("Could not install the update: " + e2.message); }
+    saveSetting("updatedTo", i.version);
+    try { sessionStorage.setItem("gv_updated", JSON.stringify({ version: i.version, notes: i.notes })); } catch (e3) {}
+    log("updated to " + i.tag);
+    $("updTxt").textContent = "Update installed. Restarting..."; sfx.boot();
+    setTimeout(function () { location.reload(); }, 900);
+  });
+}
+function restoreBackup() {
+  if (!HAS_NODE) return;
+  var cur = path.join(APP_DIR, "index.html"), bak = path.join(APP_DIR, "index.backup.html");
+  try {
+    if (!fs.existsSync(bak)) { toast("There is no previous version saved yet.", 4000); return; }
+    var old = fs.readFileSync(bak, "utf8"), v = (old.match(/var APP_VERSION = "([^"]+)"/) || [])[1] || "0";
+    fs.copyFileSync(cur, path.join(APP_DIR, "index.newer.html"));
+    fs.copyFileSync(bak, cur);
+    saveSetting("updatedTo", v);
+    toast("Previous version restored. Restarting...", 3000); log("restored backup v" + v);
+    setTimeout(function () { location.reload(); }, 1200);
+  } catch (e) { toast("Could not restore: " + e.message, 6000); }
+}
+$("updGo").addEventListener("click", doUpdate);
+$("updInfo").addEventListener("click", function () { openWn("avail"); });
+$("updX").addEventListener("click", function () { upd.hidden = true; $("upd").classList.remove("on"); sfx.click(); });
+$("wnUpd").addEventListener("click", doUpdate);
+$("wnClose").addEventListener("click", closeWn);
+$("stChk").addEventListener("click", function () { closeSettings(); checkUpdate(true); });
+$("stRestore").addEventListener("click", restoreBackup);
+$("stUpd").addEventListener("change", function () { saveSetting("checkUpdates", this.checked); sfx.click(); });
+
+/* ===================== card menu ===================== */
+function closeCtx() {
+  var o = document.querySelector(".card.menu"); if (!o) return false;
+  o.classList.remove("menu"); return true;
+}
+document.addEventListener("click", closeCtx);
+
+/* ===================== settings ===================== */
+var stOpen = false;
+function saveSetting(k, v) {
+  settings[k] = v;
+  if (!HAS_NODE) return;
+  try { var rc = readCfg(); rc.cfg.settings = rc.cfg.settings || {}; rc.cfg.settings[k] = v; saveCfg(rc.p, rc.cfg); }
+  catch (e) { toast("Could not save the setting: " + e.message, 5000); }
+}
+function applySettings() {
+  var b = document.body.classList;
+  b.toggle("nohints", settings.showHints === false);
+  b.toggle("noclock", settings.showClock === false);
+  b.toggle("noambient", settings.ambient === false);
+  var f = Number(settings.fadeWidth); if (!(f >= 20 && f <= 70)) f = 40;
+  document.documentElement.style.setProperty("--fade", f + "%");
+  $("appTitle").textContent = settings.title || "GAME VAULT";
+  $("appSub").textContent = settings.subtitle || "";
+}
+function toggleHints() {
+  saveSetting("showHints", settings.showHints === false); applySettings(); sfx.click();
+  if (settings.showHints === false) toast("Controls guide hidden. Press H or open Settings to show it again.", 4000);
+}
+function segMark(id, v) { Array.prototype.forEach.call($(id).querySelectorAll("button"), function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); }); }
+function segBind(id, fn) {
+  Array.prototype.forEach.call($(id).querySelectorAll("button"), function (b) {
+    b.addEventListener("click", function () { sfx.click(); segMark(id, b.getAttribute("data-v")); fn(b.getAttribute("data-v")); });
+  });
+}
+function stSync() {
+  $("stVer").textContent = "Version " + installedVersion();
+  $("stUpd").checked = settings.checkUpdates !== false;
+  $("stHints").checked = settings.showHints !== false;
+  $("stClock").checked = settings.showClock !== false;
+  $("stAmb").checked = settings.ambient !== false;
+  $("stSound").checked = !muted;
+  $("stFade").value = Number(settings.fadeWidth) || 40; $("stFadeV").textContent = $("stFade").value + "%";
+  $("stVol").value = Math.round(volume * 100); $("stVolV").textContent = $("stVol").value + "%";
+  $("stLaunch").value = settings.onLaunch === "minimize" ? "minimize" : "close";
+  $("stTitle").value = settings.title || ""; $("stSub").value = settings.subtitle || "";
+  segMark("stTheme", theme); segMark("stSize", settings.cardSize || "m");
+}
+function anyModal() { return modalOpen || fbOpen || rmOpen || stOpen || edOpen || wnOpen; }
+function openSettings() { if (launching || anyModal()) return; stSync(); stOpen = true; $("st").classList.add("on"); sfx.move(); }
+function closeSettings() { stOpen = false; $("st").classList.remove("on"); sfx.move(); }
+$("stBtn").addEventListener("click", openSettings);
+$("stClose").addEventListener("click", closeSettings);
+$("stHints").addEventListener("change", function () { saveSetting("showHints", this.checked); applySettings(); sfx.click(); });
+$("stClock").addEventListener("change", function () { saveSetting("showClock", this.checked); applySettings(); sfx.click(); });
+$("stAmb").addEventListener("change", function () { saveSetting("ambient", this.checked); applySettings(); sfx.click(); });
+$("stSound").addEventListener("change", function () { muted = !this.checked; refreshMute(); saveSetting("sounds", this.checked); if (this.checked) sfx.move(); });
+$("stFade").addEventListener("input", function () { $("stFadeV").textContent = this.value + "%"; settings.fadeWidth = Number(this.value); applySettings(); });
+$("stFade").addEventListener("change", function () { saveSetting("fadeWidth", Number(this.value)); });
+$("stVol").addEventListener("input", function () { $("stVolV").textContent = this.value + "%"; setVolume(this.value / 100); });
+$("stVol").addEventListener("change", function () { saveSetting("volume", this.value / 100); sfx.move(); });
+$("stLaunch").addEventListener("change", function () { saveSetting("onLaunch", this.value); });
+$("stTitle").addEventListener("change", function () { saveSetting("title", this.value.trim() || "GAME VAULT"); applySettings(); });
+$("stSub").addEventListener("change", function () { saveSetting("subtitle", this.value.trim()); applySettings(); });
+segBind("stTheme", function (v) { setTheme(v); saveSetting("theme", v); });
+segBind("stSize", function (v) { saveSetting("cardSize", v); layout(); });
+$("stRedo").addEventListener("click", function () { toast("Detecting accent colours..."); autoAccents(true); });
+$("stOpen").addEventListener("click", function () {
+  if (!HAS_NODE) return;
+  try { nw.Shell.openItem(APP_DIR); } catch (e) { try { cp.exec('explorer "' + APP_DIR + '"'); } catch (x) {} }
+});
+
+/* ===================== edit game ===================== */
+var edOpen = false, edBusy = false, ED = null;
+function edShow() {
+  var g = ED.g;
+  $("edCover").textContent = "Cover: " + (ED.coverNew ? shortName(ED.coverNew) + " (new)" : ED.coverClear ? "none" : (g.cover ? shortName(g.cover) : "none"));
+  $("edWall").textContent = "Wallpaper: " + (ED.wallNew ? shortName(ED.wallNew) + " (new)" : ED.wallClear ? "none" : (g.wallpaper ? shortName(g.wallpaper) : "none"));
+  $("edAccent").value = ED.color;
+  $("edAccentTxt").textContent = ED.auto ? "Automatic (picked from the wallpaper)" : "Custom: " + ED.color;
+  $("edExe").textContent = ED.exeAbs ? "./" + path.relative(ROOT, ED.exeAbs).split(path.sep).join("/") : (g.exe || "");
+}
+function openEdit() {
+  if (!HAS_NODE) { toast("Editing only works inside NW.js."); return; }
+  if (launching || !games.length || anyModal()) return;
+  var g = games[idx];
+  ED = { g: g, coverNew: "", coverClear: false, wallNew: "", wallClear: false, auto: g.accentMode !== "manual", color: /^#[0-9a-f]{6}$/i.test(g.accent || "") ? g.accent.toLowerCase() : "#5ac8fa", exeAbs: "" };
+  $("edTitle").value = g.title || ""; $("edGenre").value = g.genre || ""; $("edYear").value = g.year || ""; $("edDesc").value = g.description || "";
+  $("edNote").textContent = ""; $("edNote").className = "note"; $("edGo").disabled = false; $("edCancel").disabled = false;
+  edShow(); edOpen = true; $("ed").classList.add("on"); sfx.move();
+}
+function closeEdit() { if (edBusy) return; edOpen = false; $("ed").classList.remove("on"); sfx.move(); }
+async function saveEdit() {
+  if (edBusy) return;
+  var title = $("edTitle").value.trim();
+  if (!title) { toast("The game needs a title."); sfx.err(); return; }
+  edBusy = true; $("edGo").disabled = true; $("edCancel").disabled = true;
+  try {
+    var g = ED.g, rc = readCfg(), list = rc.cfg.games || [], e = null;
+    for (var k = 0; k < list.length; k++) {
+      if ((g.id && list[k].id === g.id) || (!g.id && list[k].title === g.title && list[k].exe === g.exe)) { e = list[k]; break; }
+    }
+    if (!e) throw new Error("This game is no longer in games.json.");
+    var id = e.id || slug(title, list.map(function (x) { return x.id; })); e.id = id;
+    e.title = title; e.genre = $("edGenre").value.trim() || "Game";
+    var yr = parseInt($("edYear").value, 10); if (yr) e.year = yr; else delete e.year;
+    e.description = $("edDesc").value.trim();
+    function dropImg(rel) {
+      if (!rel) return;
+      var used = list.some(function (o) { return o !== e && (o.cover === rel || o.wallpaper === rel); });
+      var abs = path.join(APP_DIR, rel);
+      if (!used && isInside(path.join(APP_DIR, "assets"), abs)) { try { fs.unlinkSync(abs); } catch (x) {} }
+    }
+    [["cover", "covers", "coverNew", "coverClear"], ["wallpaper", "wallpapers", "wallNew", "wallClear"]].forEach(function (t) {
+      var old = e[t[0]];
+      if (ED[t[2]]) { var rel = copyImage(ED[t[2]], t[1], id); if (old && old !== rel) dropImg(old); e[t[0]] = rel; }
+      else if (ED[t[3]]) { dropImg(old); delete e[t[0]]; }
+    });
+    delete e.accentSrc;
+    if (ED.auto) { e.accentMode = "auto"; } else { e.accentMode = "manual"; e.accent = ED.color; }
+    if (ED.exeAbs) e.exe = "./" + path.relative(ROOT, ED.exeAbs).split(path.sep).join("/");
+    saveCfg(rc.p, rc.cfg);
+    log("edited: " + title);
+    try { sessionStorage.setItem("gv_select", id); } catch (x) {}
+    sfx.boot(); setTimeout(function () { location.reload(); }, 400);
+  } catch (e2) {
+    edBusy = false; $("edGo").disabled = false; $("edCancel").disabled = false;
+    $("edNote").textContent = "Could not save: " + e2.message; $("edNote").className = "note warn"; sfx.err();
+  }
+}
+$("edGo").addEventListener("click", saveEdit);
+$("edCancel").addEventListener("click", closeEdit);
+$("edCoverBtn").addEventListener("click", function () { pickPath({ accept: "image/*" }, function (p) { ED.coverNew = p; ED.coverClear = false; edShow(); }); });
+$("edCoverX").addEventListener("click", function () { ED.coverNew = ""; ED.coverClear = true; edShow(); });
+$("edWallBtn").addEventListener("click", function () { pickPath({ accept: "image/*" }, function (p) { ED.wallNew = p; ED.wallClear = false; edShow(); }); });
+$("edWallX").addEventListener("click", function () { ED.wallNew = ""; ED.wallClear = true; edShow(); });
+$("edAccent").addEventListener("input", function () { ED.color = this.value; ED.auto = false; edShow(); });
+$("edAuto").addEventListener("click", function () { ED.auto = true; edShow(); });
+$("edExeBtn").addEventListener("click", function () {
+  var start = ""; try { start = path.dirname(ED.g._abs); } catch (e) {}
+  pickPath({ accept: ".exe", start: start }, function (p) { ED.exeAbs = path.resolve(p); edShow(); });
+});
+
+/* ===================== input ===================== */
+function refreshMute() { $("muteBtn").textContent = muted ? "SOUND OFF" : "SOUND ON"; }
+document.addEventListener("keydown", function (e) {
+  if (rmOpen) { if (e.key === "Escape" && !rmBusy) closeRemove(); return; }
+  if (fbOpen) { if (e.key === "Escape") closeBrowser(); return; }
+  if (wnOpen) { if (e.key === "Escape") closeWn(); else if (e.key === "Enter" && wnMode === "avail" && !upd.busy) doUpdate(); else if (e.key === "Enter") closeWn(); return; }
+  if (edOpen) { if (e.key === "Escape" && !edBusy) closeEdit(); return; }
+  if (stOpen) { if (e.key === "Escape") closeSettings(); return; }
+  if (modalOpen) { if (e.key === "Escape" && !adding) closeModal(); return; }
+  if (launching) return;
+  var k = e.key;
+  if (k === "Escape" && closeCtx()) return;
+  if (k === "ArrowRight" || k === "d" || k === "D") { e.preventDefault(); select(idx + 1); }
+  else if (k === "ArrowLeft" || k === "a" || k === "A") { e.preventDefault(); select(idx - 1); }
+  else if (k === "n" || k === "N") { openModal(); }
+  else if (k === "t" || k === "T") { toggleTheme(); }
+  else if (k === "f" || k === "F") { toggleFullscreen(); }
+  else if (k === "Delete") { openRemove(); }
+  else if (k === "e" || k === "E") { openEdit(); }
+  else if ((k === "u" || k === "U") && upd.info) { openWn("avail"); }
+  else if (k === "s" || k === "S") { openSettings(); }
+  else if (k === "h" || k === "H") { toggleHints(); }
+  else if (k === "Home") { select(0); }
+  else if (k === "End") { select(games.length - 1); }
+  else if (k === "Enter" || k === " ") { e.preventDefault(); launch(); }
+  else if (k === "m" || k === "M") { muted = !muted; refreshMute(); if (!muted) sfx.move(); }
+  else if (k === "r" || k === "R" || k === "F5") { e.preventDefault(); location.reload(); }
+  else if (k === "Escape") { quit(); }
+});
+var wheelT = 0;
+document.addEventListener("wheel", function (e) {
+  var n = Date.now(); if (n - wheelT < 160 || launching || anyModal()) return; wheelT = n;
+  select(idx + (e.deltaY > 0 || e.deltaX > 0 ? 1 : -1));
+}, { passive: true });
+$("play").addEventListener("click", launch);
+$("quitBtn").addEventListener("click", quit);
+$("muteBtn").addEventListener("click", function () { muted = !muted; refreshMute(); if (!muted) sfx.move(); });
+window.addEventListener("resize", updateChrome);
+
+// hide the cursor when idle (console feel)
+var idleT = 0;
+document.addEventListener("mousemove", function () {
+  document.body.classList.remove("idle"); clearTimeout(idleT);
+  idleT = setTimeout(function () { document.body.classList.add("idle"); }, 3500);
+});
+// pause animations whenever the window is hidden/minimized
+document.addEventListener("visibilitychange", function () {
+  if (launching) return;
+  document.body.classList.toggle("sleep", document.hidden);
+});
+// first interaction unlocks audio and plays the boot chime
+var booted = false;
+function boot() { if (booted) return; booted = true; actx(); sfx.boot(); }
+document.addEventListener("keydown", boot, { once: true });
+document.addEventListener("mousedown", boot, { once: true });
+
+init();
+})();
+</script>
+</body>
+</html>

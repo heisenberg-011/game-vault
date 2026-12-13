@@ -1,0 +1,1 @@
+Your games go in this folder (the launcher's ADD GAME button copies them here for you).

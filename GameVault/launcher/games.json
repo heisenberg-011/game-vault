@@ -1,0 +1,13 @@
+{
+  "settings": {
+    "title": "GAME VAULT",
+    "subtitle": "Plug in. Pick. Play.",
+    "onLaunch": "close",
+    "gamesRoot": "..",
+    "sounds": true,
+    "theme": "dark",
+    "volume": 1
+  },
+
+  "games": []
+}

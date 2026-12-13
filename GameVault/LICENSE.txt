@@ -1,0 +1,20 @@
+Game Vault - Free Use License
+
+Copyright (c) 2026 HEISENBERG. All rights reserved.
+
+You may:
+  - download and use Game Vault for free, for personal use;
+  - share the official download link with others.
+
+You may NOT:
+  - modify, rebrand or build on the Game Vault files;
+  - re-upload or redistribute Game Vault yourself;
+  - sell it or include it in anything you sell.
+
+Game Vault is provided "as is", without any warranty. The author is not
+responsible for any damage, data loss or problems caused by using it.
+
+Game Vault does not include any games. You are responsible for only using
+games that you legally own. Game Vault is not affiliated with, or endorsed by,
+any game publisher. NW.js is a separate project under its own (MIT) license:
+https://nwjs.io
