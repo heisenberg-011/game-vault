@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Game Vault - your whole game library, one clean menu</title>
+<meta name="description" content="Game Vault: a free, offline, console-style launcher for your PC games. Light enough for potato PCs, good-looking enough for gaming rigs.">
+<style>
+:root{
+  --bg:#080a18; --bg2:#10142b; --text:#f2f4ff; --muted:#aab2d6; --line:rgba(255,255,255,.15);
+  --glass1:rgba(255,255,255,.12); --glass2:rgba(255,255,255,.05);
+  --a1:#ff5ec8; --a2:#ff9a3d; --a3:#4cc9ff; --good:#46e08a; --bad:#ff5c6c;
+  --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --title:"Bahnschrift","Segoe UI Black","Franklin Gothic Heavy","Arial Black",Impact,sans-serif;
+}
+@media (prefers-color-scheme:light){
+  :root{--bg:#f4f5fc;--bg2:#e5e9f9;--text:#101735;--muted:#4a5580;--line:rgba(20,35,90,.17);--glass1:rgba(255,255,255,.9);--glass2:rgba(255,255,255,.55)}
+}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{font-family:var(--font);color:var(--text);background:var(--bg);line-height:1.6;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:radial-gradient(60% 50% at 12% 0%,rgba(255,94,200,.3),transparent 70%),
+             radial-gradient(55% 45% at 92% 8%,rgba(76,201,255,.24),transparent 70%),
+             radial-gradient(60% 50% at 70% 100%,rgba(255,154,61,.2),transparent 70%),
+             linear-gradient(180deg,var(--bg),var(--bg2))}
+a{color:inherit}
+.wrap{width:min(1060px,100% - 32px);margin:0 auto;overflow-x:clip}
+header{display:flex;align-items:center;justify-content:space-between;padding:20px 0}
+.logo{font-family:var(--title);font-weight:900;letter-spacing:.14em;font-size:20px;text-decoration:none}
+nav{display:flex;gap:6px}
+nav a{font-size:14px;color:var(--muted);text-decoration:none;padding:8px 14px;border-radius:999px}
+nav a:hover{color:var(--text);background:var(--glass2)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:999px;font-size:13px;letter-spacing:.04em;color:var(--muted);
+  background:linear-gradient(180deg,var(--glass1),var(--glass2));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good)}
+.hero{text-align:center;padding:34px 0 20px}
+.sticker{display:inline-block;transform:rotate(-3deg);padding:7px 18px;border-radius:12px;font-weight:900;letter-spacing:.1em;font-size:13px;color:#1b1200;background:linear-gradient(135deg,#ffe066,#ffb347);box-shadow:0 10px 24px -10px rgba(255,179,71,.8);margin-bottom:18px}
+h1{font-family:var(--title);font-weight:900;font-size:clamp(40px,9.5vw,96px);line-height:.98;letter-spacing:.02em;text-transform:uppercase}
+h1 span{background:linear-gradient(100deg,var(--a1) 10%,var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:680px;margin:22px auto 0;font-size:clamp(17px,2.3vw,21px);color:var(--muted)}
+.lead b{color:var(--text)}
+.cta{margin:32px auto 0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:12px;text-decoration:none;cursor:pointer;border:0;font:inherit;font-weight:800;letter-spacing:.05em;color:var(--text);
+  padding:16px 32px;border-radius:18px;background:linear-gradient(180deg,var(--glass1),var(--glass2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px var(--line),0 14px 30px -14px rgba(0,0,0,.6);transition:transform .2s ease}
+.btn:hover{transform:translateY(-2px) scale(1.02)}
+.btn.primary{font-size:clamp(17px,3.6vw,21px);padding:20px 40px;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 18px 44px -12px rgba(255,94,200,.75);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.04)}}
+.btn small{font-weight:600;opacity:.9;letter-spacing:.02em}
+.fine{font-size:13px;color:var(--muted)}
+.belong{max-width:720px;margin:30px auto 0;padding:22px 26px;border-radius:24px;font-size:clamp(17px,2.4vw,21px);line-height:1.5;font-weight:600;color:var(--text);
+  background:linear-gradient(180deg,var(--glass1),var(--glass2));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1.5px var(--a1),0 22px 50px -22px rgba(255,94,200,.6)}
+.belong b{background:linear-gradient(100deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tip{max-width:720px;margin:16px auto 0;padding:18px 22px;border-radius:20px;text-align:left;font-size:16px;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--good);background:var(--glass2)}
+.tip h3{color:var(--good);font-size:15px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.tip b{color:var(--text)}
+.ticker{margin:34px 0 0;overflow:hidden;border-block:1px solid var(--line);background:var(--glass2);padding:10px 0;white-space:nowrap}
+.ticker div{display:inline-block;animation:tick 32s linear infinite;font-weight:800;letter-spacing:.14em;font-size:13px;color:var(--muted)}
+.ticker b{color:var(--a1);margin:0 14px}
+@keyframes tick{to{transform:translateX(-50%)}}
+.mock{margin:46px auto 0;display:flex;justify-content:center;align-items:flex-end;gap:16px;height:250px}
+.mc{width:150px;height:208px;border-radius:22px;position:relative;overflow:hidden;background:linear-gradient(180deg,var(--glass1),var(--glass2));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px var(--line),0 24px 40px -18px rgba(0,0,0,.7)}
+.mc::before{content:"";position:absolute;inset:0;background:var(--g)}
+.mc::after{content:"";position:absolute;left:12%;top:5%;width:60%;height:12%;border-radius:50%;background:rgba(255,255,255,.3);filter:blur(3px)}
+.mc.sel{width:176px;height:244px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.7),0 30px 56px -16px rgba(255,94,200,.6)}
+.mc i{position:absolute;left:14px;bottom:14px;font-style:normal;font-weight:800;font-size:13px;letter-spacing:.06em;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.mockcap{margin-top:14px;text-align:center;font-size:13px;color:var(--muted)}
+.sec{padding:70px 0 0}
+.sec h2{font-family:var(--title);font-size:clamp(26px,4.6vw,42px);letter-spacing:.04em;margin-bottom:8px;text-transform:uppercase;line-height:1.1}
+.sec>p.sub{color:var(--muted);max-width:660px;margin-bottom:26px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{padding:24px;border-radius:22px;background:linear-gradient(180deg,var(--glass1),var(--glass2));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px var(--line)}
+.card h3{font-size:18px;margin-bottom:6px}
+.card p{color:var(--muted);font-size:15px}
+.emoji{font-size:30px;display:block;margin-bottom:6px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.vs .card{padding:22px}
+.vs h3{font-family:var(--title);letter-spacing:.06em;font-size:20px;margin-bottom:12px;text-transform:uppercase}
+.vs ul{list-style:none;padding:0}
+.vs li{padding:7px 0;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+.vs li b{color:var(--text)}
+.vs .win{box-shadow:inset 0 0 0 2px var(--good),0 20px 50px -20px rgba(70,224,138,.5)}
+.vs .lose h3{color:var(--bad)}
+.vs .win h3{color:var(--good)}
+.meter{height:16px;border-radius:99px;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;margin:10px 0 4px}
+.meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--good),#a6f04d)}
+.steps{display:grid;gap:14px}
+.step{display:flex;gap:16px;align-items:flex-start}
+.num{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--a1),var(--a2))}
+code,kbd{font-family:Consolas,monospace;font-size:.92em;padding:2px 8px;border-radius:8px;background:var(--glass2);box-shadow:inset 0 0 0 1px var(--line)}
+.update{display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+.update .txt{flex:1 1 360px}
+.notes h4{margin:14px 0 6px;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--a1)}
+.notes h4:first-child{margin-top:0}
+.notes ul{padding-left:20px}
+.notes li{margin:4px 0;color:var(--muted)}
+.notes p{color:var(--muted)}
+.faq details{padding:16px 22px;margin-top:12px;border-radius:18px;background:linear-gradient(180deg,var(--glass1),var(--glass2));box-shadow:inset 0 0 0 1px var(--line)}
+.faq summary{cursor:pointer;font-weight:700}
+.faq p{margin-top:8px;color:var(--muted)}
+.coffee{text-align:center;padding:42px 22px}
+.btn.coffeebtn{margin-top:20px;color:#1b1200;background:linear-gradient(135deg,#ffe066,#ffb347);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 16px 36px -14px rgba(255,179,71,.7)}
+footer{padding:56px 0 44px;color:var(--muted);font-size:13px;text-align:center}
+footer a{color:var(--text)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;padding:12px 22px;border-radius:999px;font-size:14px;color:var(--text);background:var(--bg2);box-shadow:inset 0 0 0 1px var(--line),0 14px 30px -10px rgba(0,0,0,.6);transition:.3s;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:640px){nav a:not(.keep){display:none}.mock{gap:10px;height:210px}.mc{width:96px;height:140px}.mc.sel{width:118px;height:168px}.mc i{font-size:10px}.btn.primary{padding:18px 26px}.vs{grid-template-columns:1fr}}
+
+/* ===== hover + scroll effects (transform/opacity only, light on old PCs) ===== */
+#prog{position:fixed;left:0;top:0;height:4px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3));z-index:20}
+.card,.faq details{transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s ease,opacity .7s ease}
+.card:hover,.faq details:hover{transform:translateY(-8px) scale(1.02)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1.5px var(--a1),0 26px 50px -20px rgba(255,94,200,.55)}
+.vs .win:hover{box-shadow:inset 0 0 0 2px var(--good),0 30px 60px -18px rgba(70,224,138,.7)}
+.vs .lose:hover{transform:translateY(-4px) rotate(-1.2deg)!important;box-shadow:inset 0 0 0 1.5px var(--bad),0 26px 50px -20px rgba(255,92,108,.5)}
+.emoji{display:inline-block;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.card:hover .emoji{transform:scale(1.35) rotate(-10deg)}
+.step .num{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.step:hover .num{transform:scale(1.18) rotate(360deg)}
+.mc{transition:transform .35s cubic-bezier(.2,.8,.2,1);animation:bob 4.5s ease-in-out infinite}
+.mc:nth-child(1){animation-delay:-1.5s}.mc:nth-child(3){animation-delay:-3s}
+@keyframes bob{50%{transform:translateY(-10px)}}
+.mock:hover .mc{animation-play-state:paused}
+.mc:hover{transform:scale(1.07) translateY(-6px);animation:none}
+.sticker{animation:wob 3s ease-in-out infinite}
+@keyframes wob{50%{transform:rotate(2deg) scale(1.05)}}
+.coffee:hover .btn.coffeebtn{transform:scale(1.08) rotate(-2deg)}
+html.js .rv{opacity:0;transform:translateY(34px)}
+html.js .rv.in{opacity:1;transform:none}
+html.js .sec h2.rv,html.js .sec>p.rv{transition:transform .7s cubic-bezier(.2,.8,.2,1),opacity .7s ease}
+html.js .vs .lose.rv{transform:translateX(-50px)}
+html.js .vs .win.rv{transform:translateX(50px)}
+html.js .vs .rv.in{transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}html.js .rv{opacity:1!important;transform:none!important}}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<div class="wrap">
+  <header>
+    <a class="logo" href="#top">GAME VAULT</a>
+    <nav>
+      <a href="#why">Why</a>
+      <a href="#how">Get it</a>
+      <a href="#update">Update</a>
+      <a href="#support" class="keep">&#9749; Chai fund</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="sticker">100% FREE &middot; 0% PS5 PRICE</div>
+      <h1>Your whole game library. <span>One clean menu.</span></h1>
+      <p class="lead"><b>Gaming rig or old laptop, brother, this one is for you.</b> A proper console-style game menu that works with no internet and costs exactly <b>&#8377;0</b>. And yes, it is <b>a fortune for potato PC guys</b> too: it runs happily on a 4GB laptop.</p>
+      <div class="cta">
+        <a class="btn primary" id="dlFull" href="#">&#11015; Grab your fortune <small id="dlSize"></small></a>
+        <span class="fine"><span class="pill" style="padding:4px 12px"><span class="dot"></span><span id="verPill">Free &amp; offline</span></span> &nbsp;Windows &middot; no account &middot; no subscription &middot; no drama</span>
+      </div>
+
+      <p class="belong">Games in 20 random folders, a desktop full of shortcuts, and a drive nobody can make sense of? <b>You're not alone, and you're in the right place.</b> Game Vault turns that mess into one clean console menu.</p>
+      <div class="tip"><h3>&#9889; Pro tip: skip the double copy</h3><p>Downloading a game? Set its download location straight to the <code>Games</code> folder inside your Game Vault folder. When it finishes, press <kbd>N</kbd> (Add game), pick that game's folder, and it is added to the menu instantly. <b>Nothing gets copied again</b>, so you save time and disk space.</p></div>
+      <div class="mock" aria-hidden="true">
+        <div class="mc" style="--g:linear-gradient(160deg,#4cc9ff66,#1a2a66bb)"><i>RACING</i></div>
+        <div class="mc sel" style="--g:linear-gradient(160deg,#ff5ec8dd,#ff9a3daa 70%,#3a1060)"><i style="font-size:15px">YOUR GAME</i></div>
+        <div class="mc" style="--g:linear-gradient(160deg,#46e08a66,#12302a)"><i>ACTION</i></div>
+      </div>
+      <p class="mockcap">Yes, this is what your game menu will look like. Show your friends. Flex a little.</p>
+    </section>
+  </main>
+</div>
+
+<div class="ticker" aria-hidden="true"><div>
+  <b>&#9733;</b>STILL WAITING TO BUY A PS5? NAAH BRO<b>&#9733;</b>RIP CONSOLE, MIDDLE-CLASS GUYS GOT GAME VAULT<b>&#9733;</b>4GB RAM? WELCOME HOME<b>&#9733;</b>RTX OR POTATO, ALL WELCOME<b>&#9733;</b>NO WI-FI NEEDED. NO PROBLEM<b>&#9733;</b>ZERO SUBSCRIPTIONS. ZERO EMI<b>&#9733;</b>YOUR PC IS NOT SLOW, IT IS "VINTAGE"
+  <b>&#9733;</b>STILL WAITING TO BUY A PS5? NAAH BRO<b>&#9733;</b>RIP CONSOLE, MIDDLE-CLASS GUYS GOT GAME VAULT<b>&#9733;</b>4GB RAM? WELCOME HOME<b>&#9733;</b>RTX OR POTATO, ALL WELCOME<b>&#9733;</b>NO WI-FI NEEDED. NO PROBLEM<b>&#9733;</b>ZERO SUBSCRIPTIONS. ZERO EMI<b>&#9733;</b>YOUR PC IS NOT SLOW, IT IS "VINTAGE"
+</div></div>
+
+<div class="wrap">
+  <section class="sec" id="why">
+    <h2>PS5 vs Game Vault</h2>
+    <p class="sub">A very scientific comparison. Totally unbiased. (We are the ones writing it.)</p>
+    <div class="vs">
+      <div class="card lose">
+        <h3>&#128557; The PS5 plan</h3>
+        <ul>
+          <li>Price: <b>&#8377;50,000 and crying</b></li>
+          <li>Needs: <b>a loan, or a kidney</b></li>
+          <li>Convincing parents: <b>impossible</b></li>
+          <li>Games: <b>&#8377;4,000 each</b></li>
+        </ul>
+      </div>
+      <div class="card win">
+        <h3>&#128526; The Game Vault plan</h3>
+        <ul>
+          <li>Price: <b>&#8377;0. Free. Zero. Nil.</b></li>
+          <li>Needs: <b>the laptop you already own</b></li>
+          <li>Convincing parents: <b>"it's just a launcher"</b></li>
+          <li>Games: <b>the ones you already have</b></li>
+        </ul>
+      </div>
+    </div>
+    <p class="fine" style="margin-top:12px">Okay okay, Game Vault is the menu, not magic: it will not make a heavy game run like a PS5. It just makes your collection feel like a console.</p>
+  </section>
+
+  <section class="sec">
+    <h2>Why everyone loves it (potato guys most)</h2>
+    <p class="sub">Great-looking on a gaming PC, and built and tested on a laptop with 4GB RAM and Intel HD 4000 graphics. If it works on the potato, it works on yours.</p>
+    <div class="grid">
+      <div class="card"><span class="emoji">&#129364;</span><h3>Potato-friendly, rig-approved</h3><p>No heavy effects, no GPU tricks. The menu is light, so any PC saves its energy for the actual game.</p></div>
+      <div class="card"><span class="emoji">&#128244;</span><h3>Offline. Always.</h3><p>No internet, no login, no "server is busy". Plug in your drive and play, even in a village with one bar of network.</p></div>
+      <div class="card"><span class="emoji">&#128190;</span><h3>Lives on your drive</h3><p>Keep every game on one USB drive or SSD. Carry it to a friend's house like a boss.</p></div>
+      <div class="card"><span class="emoji">&#127918;</span><h3>Controller ready</h3><p>Plug in an Xbox-style controller and navigate from the sofa. Very fancy. Very "I own a console".</p></div>
+      <div class="card"><span class="emoji">&#9889;</span><h3>RAM saver mode</h3><p>The launcher can close itself when a game starts, so the game gets all the RAM. Selfless king.</p></div>
+      <div class="card"><span class="emoji">&#10024;</span><h3>Looks expensive</h3><p>Glass-look cards, wallpapers, dark and light themes. Nobody has to know it is free.</p></div>
+    </div>
+  </section>
+
+  <section class="sec" id="how">
+    <h2>Get it in 4 easy steps</h2>
+    <p class="sub">Easier than finding a charger in your house. No installer, no sign-up.</p>
+    <div class="steps">
+      <div class="card step"><div class="num">1</div><div><h3>Smash the download button</h3><p>The big pink one up top. One zip file. That's it.</p></div></div>
+      <div class="card step"><div class="num">2</div><div><h3>Unzip it</h3><p>Right-click the zip &rarr; <b>Extract All</b>. Do it on your USB drive or SSD, or any folder.</p></div></div>
+      <div class="card step"><div class="num">3</div><div><h3>Read the guide (yes, really)</h3><p>Open <code>README.md</code> with <b>Notepad</b> and follow it. Two minutes now saves two hours of "bro it's not working" later.</p></div></div>
+      <div class="card step"><div class="num">4</div><div><h3>Launch and flex</h3><p>Double-click <code>Launch.bat</code>, press <kbd>N</kbd> to add a game, hit <b>PLAY</b>. Welcome to the club. Tip: keep your games inside the <code>Games</code> folder so nothing gets copied twice.</p></div></div>
+    </div>
+    <div style="text-align:center;margin-top:26px"><a class="btn primary" id="dlFull2" href="#" style="animation:none">&#11015; Okay I'm convinced, download</a></div>
+  </section>
+
+  <section class="sec" id="update">
+    <h2>Already a vault guy?</h2>
+    <p class="sub">Welcome back, legend. Here's how to get the newest version.</p>
+    <div class="card update">
+      <div class="txt">
+        <h3>Latest update <span class="fine" id="upVer"></span></h3>
+        <p>Game Vault normally updates itself: open it while you are online and press <b>UPDATE NOW</b> when the banner appears. Zero effort.</p>
+        <p style="margin-top:8px"><b>This button is only for people whose in-app update failed</b> (or who cannot get the banner). Download the file, then replace the old one by hand:</p>
+      </div>
+      <a class="btn" id="dlUpdate" href="#">&#11015; Download latest update <small>index.html</small></a>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="margin-bottom:12px">How to replace index.html by hand</h3>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><div><p><b>Close Game Vault</b> completely (press <kbd>Esc</kbd> or close the window).</p></div></div>
+        <div class="step"><div class="num">2</div><div><p>Open your Game Vault folder, then open the <code>launcher</code> folder inside it. You will see <code>index.html</code>, <code>games.json</code> and <code>package.json</code> there.</p></div></div>
+        <div class="step"><div class="num">3</div><div><p>Copy the downloaded <code>index.html</code> (from your Downloads folder) into that <code>launcher</code> folder.</p></div></div>
+        <div class="step"><div class="num">4</div><div><p>Windows asks what to do: choose <b>Replace the file in the destination</b>.</p></div></div>
+        <div class="step"><div class="num">5</div><div><p>Start Game Vault with <code>Launch.bat</code> as usual. Done!</p></div></div>
+      </div>
+      <p class="fine" style="margin-top:14px"><b>Your games and settings are safe.</b> They are stored in <code>games.json</code>. Only replace <code>index.html</code> and never touch <code>games.json</code>. Tip: if the file is named <code>index (1).html</code>, rename it to exactly <code>index.html</code> first.</p>
+    </div>
+    <div class="card notes" style="margin-top:16px">
+      <h3 style="margin-bottom:10px">What's new <span class="fine" id="nwVer"></span></h3>
+      <div id="notes"><p>Loading...</p></div>
+    </div>
+  </section>
+
+  <section class="sec faq">
+    <h2>Questions you were about to ask</h2>
+    <details><summary>Is it really free? What's the catch?</summary><p>No catch. It is free to use. The only rule: please don't edit it, re-upload it or sell it. If it helps you, the chai button below is optional.</p></details>
+    <details><summary>Does it come with games?</summary><p>No. Game Vault is only the menu. Add your own games that you legally own. We don't do piracy here, brother.</p></details>
+    <details><summary>Will it make my games run faster?</summary><p>No, it is a launcher, not a magic wand. But it is light, so it will not waste your RAM while you play.</p></details>
+    <details><summary>Windows says "unknown publisher". Is it a virus?</summary><p>That warning appears because the app isn't code-signed (that costs money, and we are all about saving money). Download only from this page or the official GitHub and you're good.</p></details>
+  </section>
+
+  <section class="sec" id="support">
+    <div class="card coffee">
+      <h2>&#9749; Saved &#8377;50,000? Buy me a chai</h2>
+      <p class="sub" style="margin:0 auto">Game Vault is free and made by one guy. If it made your old PC feel like a new console, a coffee keeps the updates coming. Totally optional. Thank you, legend!</p>
+      <a class="btn coffeebtn" id="coffee" href="#" target="_blank" rel="noopener">&#9749; Buy me a coffee</a>
+    </div>
+  </section>
+
+  <footer>
+    <p><b>Game Vault contains no games.</b> Use only games you legally own. Not affiliated with any game or console company (they have not even heard of us).</p>
+    <p style="margin-top:8px">Free to use, not to modify or redistribute &middot; <a id="ghLink" href="#" target="_blank" rel="noopener">GitHub</a></p>
+  </footer>
+</div>
+<div id="toast"></div>
+
+<script>
+(function () {
+  /* ====== the only things to edit ====== */
+  var REPO = "heisenberg-011/game-vault";
+  var DONATE_URL = "";            // paste your Buy Me a Coffee / Ko-fi / UPI link here, e.g. "https://ko-fi.com/yourname"
+  /* ===================================== */
+  var $ = function (id) { return document.getElementById(id); };
+  var page = "https://github.com/" + REPO + "/releases/latest";
+  $("ghLink").href = "https://github.com/" + REPO;
+  ["dlFull", "dlFull2", "dlUpdate"].forEach(function (id) { $(id).href = page; });
+
+  function toast(t) { var e = $("toast"); e.textContent = t; e.classList.add("on"); setTimeout(function () { e.classList.remove("on"); }, 3200); }
+  var c = $("coffee");
+  if (DONATE_URL) c.href = DONATE_URL;
+  else c.addEventListener("click", function (e) { e.preventDefault(); toast("The donation link is coming soon. Thank you!"); });
+
+  function mb(n) { return n ? "(" + (n / 1048576).toFixed(0) + " MB)" : ""; }
+  function render(notes) {
+    var box = $("notes"); box.innerHTML = ""; var ul = null, any = false;
+    String(notes || "").split(/\r?\n/).forEach(function (ln) {
+      ln = ln.replace(/\s+$/, ""); var m;
+      if (!ln.trim()) { ul = null; return; }
+      any = true;
+      if ((m = ln.match(/^\s*#{1,6}\s+(.*)$/))) { ul = null; var h = document.createElement("h4"); h.textContent = m[1].replace(/[*_`]/g, ""); box.appendChild(h); }
+      else if ((m = ln.match(/^\s*[-*+]\s+(.*)$/))) { if (!ul) { ul = document.createElement("ul"); box.appendChild(ul); } var li = document.createElement("li"); li.textContent = m[1].replace(/[*_`]/g, ""); ul.appendChild(li); }
+      else { ul = null; var p = document.createElement("p"); p.textContent = ln.replace(/[*_`]/g, ""); box.appendChild(p); }
+    });
+    if (!any) box.innerHTML = "<p>See the release page for details.</p>";
+  }
+  function apply(r) {
+    var ver = String(r.tag_name || "").replace(/^[^\d]*/, "");
+    var zip = null, idx = null;
+    (r.assets || []).forEach(function (a) {
+      if (/\.zip$/i.test(a.name) && (!zip || /gamevault/i.test(a.name) && !/gamevault/i.test(zip.name))) zip = a;
+      if (a.name === "index.html") idx = a;
+    });
+    if (ver) { $("verPill").textContent = "Version " + ver + " · free & offline"; $("upVer").textContent = "(v" + ver + ")"; $("nwVer").textContent = "in v" + ver; }
+    if (zip) { $("dlFull").href = zip.browser_download_url; $("dlFull2").href = zip.browser_download_url; $("dlSize").textContent = mb(zip.size); }
+    if (idx) $("dlUpdate").href = idx.browser_download_url;
+    render(r.body);
+  }
+  function load() {
+    var cached = null; try { cached = JSON.parse(sessionStorage.getItem("gv_rel") || "null"); } catch (e) {}
+    if (cached && Date.now() - cached.t < 600000) { apply(cached.r); return; }
+    fetch("https://api.github.com/repos/" + REPO + "/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+      .then(function (x) { if (!x.ok) throw new Error(x.status); return x.json(); })
+      .then(function (r) { try { sessionStorage.setItem("gv_rel", JSON.stringify({ t: Date.now(), r: r })); } catch (e) {} apply(r); })
+      .catch(function () { $("notes").innerHTML = "<p>The latest notes could not be loaded. The buttons above still take you to the newest release.</p>"; });
+  }
+  load();
+
+  /* ===== scroll effects ===== */
+  (function () {
+    document.documentElement.classList.add("js");
+    var els = document.querySelectorAll(".sec h2, .sec > p.sub, .sec .card, .faq details, .fine");
+    var i, n = els.length;
+    for (i = 0; i < n; i++) {
+      els[i].classList.add("rv");
+      var sib = els[i].parentNode.children, k = Array.prototype.indexOf.call(sib, els[i]);
+      els[i].style.transitionDelay = Math.min(k, 5) * 90 + "ms";
+    }
+    function show(e) { e.classList.add("in"); setTimeout(function () { e.style.transitionDelay = "0ms"; }, 1200); }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (list) {
+        list.forEach(function (en) { if (en.isIntersecting) { show(en.target); io.unobserve(en.target); } });
+      }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+      for (i = 0; i < n; i++) io.observe(els[i]);
+    } else for (i = 0; i < n; i++) show(els[i]);
+    var bar = document.getElementById("prog"), tick = false;
+    function upd() { tick = false; var h = document.documentElement.scrollHeight - innerHeight; bar.style.transform = "scaleX(" + (h > 0 ? Math.min(1, scrollY / h) : 0) + ")"; }
+    addEventListener("scroll", function () { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
+  })();
+})();
+</script>
+</body>
+</html>
