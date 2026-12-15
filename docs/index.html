@@ -178,7 +178,7 @@ html.js .vs .rv.in{transform:none}
     <section class="hero">
       <div class="sticker">100% FREE &middot; 0% PS5 PRICE</div>
       <h1>Your whole game library. <span>One clean menu.</span></h1>
-      <p class="lead"><b>Gaming rig or old laptop, brother, this one is for you.</b> A proper console-style game menu that works with no internet and costs exactly <b>&#8377;0</b>. And yes, it is <b>a fortune for potato PC guys</b> too: it runs happily on a 4GB laptop.</p>
+      <p class="lead"><b>PC guys, you just hit a fortune.</b> Console players have always had one tidy home screen for all their games. Now you get the same: every game organised in one glass-style vault, with covers, wallpapers and dark or light themes. <b>Console feel, PC freedom, &#8377;0.</b> Works offline, and yes, it runs happily on a 4GB potato too.</p>
       <div class="cta">
         <a class="btn primary" id="dlFull" href="#">&#11015; Grab your fortune <small id="dlSize"></small></a>
         <span class="fine"><span class="pill" style="padding:4px 12px"><span class="dot"></span><span id="verPill">Free &amp; offline</span></span> &nbsp;Windows &middot; no account &middot; no subscription &middot; no drama</span>
@@ -235,7 +235,7 @@ html.js .vs .rv.in{transform:none}
       <div class="card"><span class="emoji">&#129364;</span><h3>Potato-friendly, rig-approved</h3><p>No heavy effects, no GPU tricks. The menu is light, so any PC saves its energy for the actual game.</p></div>
       <div class="card"><span class="emoji">&#128244;</span><h3>Offline. Always.</h3><p>No internet, no login, no "server is busy". Plug in your drive and play, even in a village with one bar of network.</p></div>
       <div class="card"><span class="emoji">&#128190;</span><h3>Lives on your drive</h3><p>Keep every game on one USB drive or SSD. Carry it to a friend's house like a boss.</p></div>
-      <div class="card"><span class="emoji">&#127918;</span><h3>Controller ready</h3><p>Plug in an Xbox-style controller and navigate from the sofa. Very fancy. Very "I own a console".</p></div>
+      <div class="card"><span class="emoji">&#127918;</span><h3>Controller support (coming soon)</h3><p>Xbox-style controller navigation for the sofa is on the way in an upcoming update. Very fancy. Very "I own a console".</p></div>
       <div class="card"><span class="emoji">&#9889;</span><h3>RAM saver mode</h3><p>The launcher can close itself when a game starts, so the game gets all the RAM. Selfless king.</p></div>
       <div class="card"><span class="emoji">&#10024;</span><h3>Looks expensive</h3><p>Glass-look cards, wallpapers, dark and light themes. Nobody has to know it is free.</p></div>
     </div>
@@ -391,9 +391,10 @@ html.js .vs .rv.in{transform:none}
 
   /* ===== reviews + suggestions (Google Form in, published Google Sheet out) ===== */
   (function () {
-    var FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLScwxTWng81XNu1_F4K6V7c8Sl0c-1matBPzAjDyACbgn87kXQ/viewform?usp=pp_url&entry.436285145=1111&entry.92170364=2222&entry.822507543=3333&entry.1456755672=4444";   // e.g. https://docs.google.com/forms/d/e/XXXX/formResponse
-    var ENTRY = { type: "entry.436285145", name: "entry.92170364", rating: "entry.822507543", message: "entry.822507543" };   // e.g. "entry.123456789"
-    var REVIEWS_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS5bTysEsB-kV6WEh1LWh95FgbHAWr7w09RK5zsgvPLPXQ450sEfduX0I6VtwUrsaOdZ6woHyRyBdpF/pub?gid=1659568912&single=true&output=csv";   // published "Reviews" tab as CSV
+    var FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLScwxTWng81XNu1_F4K6V7c8Sl0c-1matBPzAjDyACbgn87kXQ/viewform?usp=pp_url&entry.436285145=1111&entry.92170364=2222&entry.92170364=3333&entry.92170364=4444";   // e.g. https://docs.google.com/forms/d/e/XXXX/formResponse
+    var ENTRY = { type: "entry.436285145", name: "entry.92170364", rating: "entry.92170364", message: "entry.92170364" };   // e.g. "entry.123456789"
+    var REVIEWS_CSV = "
+https://docs.google.com/spreadsheets/d/e/2PACX-1vS5bTysEsB-kV6WEh1LWh95FgbHAWr7w09RK5zsgvPLPXQ450sEfduX0I6VtwUrsaOdZ6woHyRyBdpF/pub?gid=1659568912&single=true&output=csv";   // published "Reviews" tab as CSV
     var $ = function (id) { return document.getElementById(id); };
     var rating = 0, i, mine = [];
     try { mine = JSON.parse(localStorage.getItem("gv_myrev") || "[]"); } catch (e) {}
