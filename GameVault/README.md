@@ -2,7 +2,7 @@
 
 A free, offline, console-style launcher for the PC games on your USB drive or SSD. Open it, pick a game on a glass-style carousel, press **PLAY**. Windows only.
 
-**Download:** go to the [Releases page](https://github.com/heisenberg-011/game-vault/releases/latest) and download the newest `GameVault` zip.
+**Download:** go to the [Game vault website]( https://heisenberg-011.github.io/game-vault/) and download the newest `GameVault` zip.
 
 **Game Vault contains no games.** Add only games you legally own. It is not affiliated with any game publisher.
 **Windows may say "unknown publisher"**, and some antivirus tools may warn about `Launch.bat` or NW.js, because the launcher is not code-signed. `Launch.bat` is one short line you can read in Notepad.
