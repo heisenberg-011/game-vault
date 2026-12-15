@@ -391,10 +391,9 @@ html.js .vs .rv.in{transform:none}
 
   /* ===== reviews + suggestions (Google Form in, published Google Sheet out) ===== */
   (function () {
-    var FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLScwxTWng81XNu1_F4K6V7c8Sl0c-1matBPzAjDyACbgn87kXQ/viewform?usp=pp_url&entry.436285145=1111&entry.92170364=2222&entry.92170364=3333&entry.92170364=4444";   // e.g. https://docs.google.com/forms/d/e/XXXX/formResponse
-    var ENTRY = { type: "entry.436285145", name: "entry.92170364", rating: "entry.92170364", message: "entry.92170364" };   // e.g. "entry.123456789"
-    var REVIEWS_CSV = "
-https://docs.google.com/spreadsheets/d/e/2PACX-1vS5bTysEsB-kV6WEh1LWh95FgbHAWr7w09RK5zsgvPLPXQ450sEfduX0I6VtwUrsaOdZ6woHyRyBdpF/pub?gid=1659568912&single=true&output=csv";   // published "Reviews" tab as CSV
+    var FORM_ACTION = "https://docs.google.com/forms/d/e/1FAIpQLScwxTWng81XNu1_F4K6V7c8Sl0c-1matBPzAjDyACbgn87kXQ/formResponse";
+    var ENTRY = { type: "entry.436285145", name: "entry.92170364", rating: "entry.822507543", message: "entry.1456755672" };
+    var REVIEWS_CSV = "https://docs.google.com/spreadsheets/d/e/2PACX-1vS5bTysEsB-kV6WEh1LWh95FgbHAWr7w09RK5zsgvPLPXQ450sEfduX0I6VtwUrsaOdZ6woHyRyBdpF/pub?gid=1659568912&single=true&output=csv";
     var $ = function (id) { return document.getElementById(id); };
     var rating = 0, i, mine = [];
     try { mine = JSON.parse(localStorage.getItem("gv_myrev") || "[]"); } catch (e) {}
