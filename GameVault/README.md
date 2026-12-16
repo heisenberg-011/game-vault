@@ -35,9 +35,9 @@ Create a shortcut of the launch.bat and drag or copy that to desk to and rename 
 2. Click **BROWSE...** and choose the game's folder on your PC (for example `D:\Games\Sleeping Dogs`). Choose the folder that contains the game, not the whole drive.
 3. The launcher lists the .exe files it found. Pick the one that starts the game (the first one is usually right). If it's not listed, click **OTHER .EXE...** and pick it.
 4. Type the title (and genre, year, description if you want).
-5. Optional: **COVER...** (portrait picture) and **WALLPAPER...** (wide picture). You can skip these.
-6. Click **ADD TO LAUNCHER**. The game folder is copied to the drive's `Games` folder (a progress bar shows it; big games take a while), then the menu reloads with your game selected.
-   - Click **STOP** during the copy to cancel. The half-copied folder is deleted automatically.
+5.  **COVER...** (portrait picture) and **WALLPAPER...** (wide picture). (You should manually get the cover and wallpaper you like from the internet and set them.)
+6. Click **ADD TO LAUNCHER**. The game folder is copied to the drive's `Games` folder (a progress bar shows it; big games take a while), then the menu reloads with your game selected.If downloading a game directly select the games folder of the gamevault as the destination for the game(then go to the game vault and select the folder you downloaded now nothing will copy just the game will be added to the menu.)
+7.   - Click **STOP** during the copy to cancel. The half-copied folder is deleted automatically.
    - If the folder is already inside the drive's `Games` folder, nothing is copied. It is just added to the menu.
 
 Then select the game and press **Enter** (or click PLAY).
